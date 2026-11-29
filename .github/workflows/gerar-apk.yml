@@ -37,12 +37,12 @@ jobs:
           ./gradlew assembleDebug --no-daemon
 
       - name: Renomear APK
-        run: cp android/app/build/outputs/apk/debug/app-debug.apk CP-Multicamera.apk
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk Multicam-mobile.apk
 
       - name: Publicar na página de Releases
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v1.0.${{ github.run_number }}
-          name: CP Multicâmera 1.0.${{ github.run_number }}
-          body: Baixe o arquivo CP-Multicamera.apk abaixo pelo tablet e toque para instalar.
-          files: CP-Multicamera.apk
+          name: Multicam mobile 1.0.${{ github.run_number }}
+          body: Baixe o arquivo Multicam-mobile.apk abaixo pelo tablet e toque para instalar.
+          files: Multicam-mobile.apk

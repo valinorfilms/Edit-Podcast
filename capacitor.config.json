@@ -1,6 +1,6 @@
 {
   "appId": "br.com.action.cpmulticam",
-  "appName": "CP Multicâmera",
+  "appName": "Multicam mobile",
   "webDir": "www",
   "android": { "allowMixedContent": false }
 }

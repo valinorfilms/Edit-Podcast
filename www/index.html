@@ -31,11 +31,11 @@ h1{font-size:clamp(22px,3vw,32px)}h2{font-size:18px;margin-bottom:10px}
 .mon video.on{display:block}
 .slate{position:absolute;inset:0;display:grid;place-items:center;font:700 clamp(40px,8vw,88px) "Inter Tight",sans-serif;color:#fff}
 .tc{position:absolute;left:10px;bottom:8px;color:#fff;font:600 15px Inter;background:#0009;padding:2px 8px;border-radius:4px;font-variant-numeric:tabular-nums}
-.cams{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+.cams{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:10px}
 .cam{min-height:64px;border-radius:8px;border:2px solid transparent;font:700 18px "Inter Tight",Inter,sans-serif;color:#fff;cursor:pointer}
 .cam small{display:block;font:500 12px Inter;opacity:.85}
 .cam.live{border-color:var(--tally);box-shadow:0 0 0 3px var(--tally)}
-.k1{background:var(--c1)}.k2{background:var(--c2)}.k3{background:var(--c3)}
+.k4{background:#3fae6a}.k1{background:var(--c1)}.k2{background:var(--c2)}.k3{background:var(--c3)}
 .ctrl{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 button,.btn{min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:600 15px Inter;cursor:pointer}
 button.pri{background:var(--tally);border-color:var(--tally);color:#fff}
@@ -72,24 +72,26 @@ details{margin-top:10px;border-top:1px solid var(--line);padding-top:6px}summary
 .ly.off{opacity:.5;text-decoration:line-through}
 .trk .del{min-height:40px;padding:0 12px;font-size:14px;color:var(--tally);border-color:var(--tally)}
 .trk .sel2{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:8px}.trk .sel2 label{margin:0}
+.chk{display:flex;gap:10px;align-items:center;min-height:44px;font-size:15px;color:var(--ink);margin:4px 0}.chk input{width:22px;height:22px;min-height:0}
 @media(max-width:760px){.deck{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
 <div class="wrap">
- <div class="top"><h1>Corte multicâmera · Capital Político</h1><span class="note" id="demoNote">Dados de exemplo — carregue os WAVs do episódio para começar.</span></div>
+ <div class="top"><h1>Corte multicâmera · Podcasts</h1><span class="note" id="demoNote">Dados de exemplo — carregue os WAVs do episódio para começar.</span></div>
 
  <div class="deck">
   <div class="card">
    <div class="mon" id="mon">
-    <video id="v1" playsinline muted preload="auto"></video><video id="v2" playsinline muted preload="auto"></video><video id="v3" playsinline muted preload="auto"></video>
+    <video id="v1" playsinline muted preload="auto"></video><video id="v2" playsinline muted preload="auto"></video><video id="v3" playsinline muted preload="auto"></video><video id="v4" playsinline muted preload="auto"></video>
     <div class="slate" id="slate">CAM 2</div><div class="tc" id="tc">00:00:00</div>
    </div>
    <div class="cams">
     <button class="cam k1" data-c="1">CAM 1<small>Aberto</small></button>
     <button class="cam k2" data-c="2">CAM 2<small>Host</small></button>
     <button class="cam k3" data-c="3">CAM 3<small>Convidado</small></button>
+    <button class="cam k4" data-c="4">CAM 4<small>Extra</small></button>
    </div>
    <div class="ctrl">
     <button class="pri" id="play">▶ Tocar</button>
@@ -119,7 +121,8 @@ details{margin-top:10px;border-top:1px solid var(--line);padding-top:6px}summary
  <div class="grid">
   <div class="card">
    <h2>1 · Áudios dos microfones</h2>
-   <label class="pick">Adicionar áudios<span class="fn">WAV, M4A, MP3, AAC, FLAC, OGG · um arquivo por microfone</span><input type="file" id="wavIn" multiple></label>
+   <label class="pick">Adicionar áudios<span class="fn">WAV, M4A, MP3, AAC · ou o vídeo da câmera que gravou as lapelas</span><input type="file" id="wavIn" multiple></label>
+   <label class="chk"><input type="checkbox" id="splitLR"><span>Separar canais L/R<br><span class="note">lapelas gravadas no áudio de uma câmera ou num WAV estéreo</span></span></label>
    <div id="trks"></div><div class="ctrl"><button id="norm">Igualar volumes</button><button id="zero">Zerar ganhos</button></div>
    <div id="prog"><i></i></div><div id="msg"></div>
   </div>
@@ -128,14 +131,24 @@ details{margin-top:10px;border-top:1px solid var(--line);padding-top:6px}summary
    <label class="pick">Cam01 · aberto<span class="fn" id="fn1">nenhum vídeo</span><input type="file" data-cam="1" class="vin"></label>
    <label class="pick">Cam02 · host<span class="fn" id="fn2">nenhum vídeo</span><input type="file" data-cam="2" class="vin"></label>
    <label class="pick">Cam03 · convidado<span class="fn" id="fn3">nenhum vídeo</span><input type="file" data-cam="3" class="vin"></label>
+   <label class="pick">Cam04 · extra (opcional)<span class="fn" id="fn4">nenhum vídeo</span><input type="file" data-cam="4" class="vin"></label>
    <button class="pri" id="sync" style="width:100%;margin-top:6px">Sincronizar automaticamente</button>
    <div id="syncRes" class="note" style="margin-top:6px">Carregue os áudios e os vídeos. O app compara as formas de onda e acerta os atrasos sozinho.</div>
    <label>Atraso de cada câmera em relação aos áudios (s)</label>
-   <div class="two" style="grid-template-columns:repeat(3,1fr)"><input id="o1" type="number" step="0.01" value="0"><input id="o2" type="number" step="0.01" value="0"><input id="o3" type="number" step="0.01" value="0"></div>
+   <div class="two" style="grid-template-columns:repeat(4,1fr)"><input id="o1" type="number" step="0.01" value="0" aria-label="Atraso Cam01"><input id="o2" type="number" step="0.01" value="0" aria-label="Atraso Cam02"><input id="o3" type="number" step="0.01" value="0" aria-label="Atraso Cam03"><input id="o4" type="number" step="0.01" value="0" aria-label="Atraso Cam04"></div>
    <div class="note">A sincronização lê só o áudio dos vídeos, então funciona com os arquivos 4K. Para assistir no tablet, cópias em 720p rodam melhor.</div>
   </div>
   <div class="card">
    <h2>3 · Regras do corte</h2>
+   <label>Estilo do podcast</label>
+   <div class="pace sty" role="group" aria-label="Estilo" style="grid-template-columns:repeat(5,minmax(0,1fr))">
+    <button data-s="proprio"><b>Próprio</b><small>padrão</small></button>
+    <button data-s="cp"><b>CP</b><small>Capital Político</small></button>
+    <button data-s="if"><b>IF</b><small>Intrigas e Fofocas</small></button>
+    <button data-s="cpnp"><b>CPnP</b><small>Compras Públicas</small></button>
+    <button data-s="qtac"><b>QTAC</b><small>videocast</small></button>
+   </div>
+   <div id="styNote" class="note" style="margin:6px 0 4px"></div>
    <label>Reação dos cortes à fala</label>
    <div class="pace" role="group" aria-label="Ritmo dos cortes">
     <button data-p="fast"><b>Rápido</b><small>corta em falas de 0,4 s</small></button>
@@ -164,9 +177,9 @@ details{margin-top:10px;border-top:1px solid var(--line);padding-top:6px}summary
 <script>
 {
 const $=id=>document.getElementById(id);
-const HOP=0.1, FH=0.01, SYNC_SEC=600, COL={1:'#8a96a3',2:'#3d8bfd',3:'#f29f3a'};
+const HOP=0.1, FH=0.01, SYNC_SEC=600, COL={1:'#8a96a3',2:'#3d8bfd',3:'#f29f3a',4:'#3fae6a'}, CAMS=[1,2,3,4];
 let tracks=[], dur=0, cuts=[], undo=[], zoom=1, playing=false, demo=true;
-const vids={1:$('v1'),2:$('v2'),3:$('v3')}, vnames={1:'C0001.MP4',2:'C0001.MP4',3:'C0001.MP4'}, vfiles={};
+const vids={1:$('v1'),2:$('v2'),3:$('v3'),4:$('v4')}, vnames={1:'C0001.MP4',2:'C0001.MP4',3:'C0001.MP4',4:'C0001.MP4'}, vfiles={};
 const fmt=s=>{s=Math.max(0,s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=Math.floor(s%60);return [h,m,x].map(n=>String(n).padStart(2,'0')).join(':')};
 const parseT=v=>{if(!v.trim())return null;const p=v.split(':').map(Number);return p.length>1?p[0]*60+p[1]:p[0]};
 const msg=t=>{$('msg').textContent=t};
@@ -207,48 +220,59 @@ function pcmReader(u,dv,bps,flt,le){
   return flt?p=>dv.getFloat32(p,le):p=>dv.getInt32(p,le)/2147483648;
 }
 // envelope de um trecho do WAV [t0, t0+len) com janela hop
-async function wavEnv(file,h,t0,len,hop,onp,step=1){
+async function wavEnv(file,h,t0,len,hop,onp,step=1,sel=-1){
   const wf=Math.round(h.sr*hop), wb=wf*h.fb, n=Math.ceil(len/hop), out=new Float32Array(n).fill(-120);
   const first=Math.round(t0/hop), per=Math.max(1,Math.floor((8<<20)/wb)), total=Math.floor(h.size/wb);
   for(let w=Math.max(0,-first);w<n;w+=per){
     const a=first+w; if(a>=total)break; const cnt=Math.min(per,n-w,total-a);
     const u=new Uint8Array(await file.slice(h.off+a*wb,h.off+(a+cnt)*wb).arrayBuffer()), dv=new DataView(u.buffer), rd=pcmReader(u,dv,h.bits/8,h.float,true);
-    for(let k=0;k<cnt;k++){let s=0,c=0;for(let f=0;f<wf;f+=step){const p=k*wb+f*h.fb;let x=0;for(let q=0;q<h.ch;q++)x+=rd(p+q*h.bits/8);x/=h.ch;s+=x*x;c++}out[w+k]=10*Math.log10(s/c+1e-12)}
+    for(let k=0;k<cnt;k++){let s=0,c=0;for(let f=0;f<wf;f+=step){const p=k*wb+f*h.fb;let x=0;if(sel>=0)x=rd(p+sel*h.bits/8);else{for(let q=0;q<h.ch;q++)x+=rd(p+q*h.bits/8);x/=h.ch}s+=x*x;c++}out[w+k]=10*Math.log10(s/c+1e-12)}
     onp&&onp((w+cnt)/n);
   }
   return out;
 }
-async function wavLevels(file,onp){
+async function wavLevels(file,onp,sel=-1){
   const h=await wavHeader(file), len=h.size/h.fb/h.sr;
-  const lv=await wavEnv(file,h,0,Math.floor(len/HOP)*HOP,HOP,onp,4);
-  return {lv,ch:h.ch,kind:'wav',h};
+  const lv=await wavEnv(file,h,0,Math.floor(len/HOP)*HOP,HOP,onp,4,sel);
+  return {lv,ch:h.ch,kind:'wav',h,sel};
 }
 // áudio comprimido: decodifica já reduzido para 3 kHz (basta para medir e sincronizar fala)
 async function decodeSmall(file){
   const buf=await file.arrayBuffer(), AC=window.OfflineAudioContext||window.webkitOfflineAudioContext, ctx=new AC(1,1,3000);
   const ab=await new Promise((ok,no)=>{const p=ctx.decodeAudioData(buf,ok,no);if(p&&p.catch)p.catch(no)});
-  const mono=new Float32Array(ab.length);
-  for(let c=0;c<ab.numberOfChannels;c++){const d=ab.getChannelData(c);for(let i=0;i<d.length;i++)mono[i]+=d[i]/ab.numberOfChannels}
-  return {mono,msr:ab.sampleRate,ch:ab.numberOfChannels};
+  const mono=new Float32Array(ab.length),chans=[];
+  for(let c=0;c<ab.numberOfChannels;c++){const d=ab.getChannelData(c);chans.push(d);for(let i=0;i<d.length;i++)mono[i]+=d[i]/ab.numberOfChannels}
+  return {mono,chans,msr:ab.sampleRate,ch:ab.numberOfChannels};
 }
 function monoEnv(mono,msr,t0,len,hop){
   const wf=Math.round(msr*hop), n=Math.ceil(len/hop), out=new Float32Array(n).fill(-120), first=Math.round(t0/hop);
   for(let w=0;w<n;w++){const a=(first+w)*wf;if(a<0||a+wf>mono.length)continue;let s=0;for(let i=a;i<a+wf;i++)s+=mono[i]*mono[i];out[w]=10*Math.log10(s/wf+1e-12)}
   return out;
 }
-async function compLevels(file,onp){
+async function compAll(file,onp,split){
   onp(.2);const d=await decodeSmall(file);onp(.9);
-  const lv=monoEnv(d.mono,d.msr,0,Math.floor(d.mono.length/d.msr/HOP)*HOP,HOP);onp(1);
-  return {lv,ch:d.ch,kind:'comp',mono:d.mono,msr:d.msr};
+  const srcs=split&&d.ch>=2?[[d.chans[0],0],[d.chans[1],1]]:[[d.mono,-1]];
+  return srcs.map(([m,sel])=>({lv:monoEnv(m,d.msr,0,Math.floor(m.length/d.msr/HOP)*HOP,HOP),ch:d.ch,kind:'comp',mono:m,msr:d.msr,sel}));
 }
-async function levels(file,onp){
-  if(/\.wav$/i.test(file.name)){try{return await wavLevels(file,onp)}catch(e){}}
-  try{return await compLevels(file,onp)}
+// lê um arquivo de áudio (ou o áudio de um vídeo) e devolve uma faixa por microfone
+const toHop=f=>{const n=Math.floor(f.length/10),o=new Float32Array(n);for(let i=0;i<n;i++){let p=0;for(let j=0;j<10;j++)p+=10**(f[i*10+j]/10);o[i]=10*Math.log10(p/10+1e-12)}return o};
+async function loadAudio(file,onp,split){
+  if(/\.(mp4|mov|mxf)$/i.test(file.name)){
+    const r=await videoEnv(file,Infinity,onp,true);
+    const srcs=split&&r.envs.length>=2?[[r.envs[0],0],[r.envs[1],1]]:[[r.env,-1]];
+    return srcs.map(([f,sel])=>({lv:toHop(f),fine:f,ch:r.envs.length,kind:'vid',sel}));
+  }
+  if(/\.wav$/i.test(file.name)){try{
+    const h=await wavHeader(file);
+    if(split&&h.ch>=2)return [await wavLevels(file,p=>onp(p/2),0),await wavLevels(file,p=>onp(.5+p/2),1)];
+    return [await wavLevels(file,onp)]}catch(e){}}
+  try{return await compAll(file,onp,split)}
   catch(e){throw new Error('Não consegui ler '+file.name+(file.size>300e6?' (grande demais para o tablet; exporte em .m4a ou .mp3)':' (formato não suportado pelo navegador)'))}
 }
 // envelope fino (10 ms) de uma faixa de microfone, no tempo da própria faixa
 async function trackFine(t,t0,len){
-  if(t.kind==='wav')return wavEnv(t.file,t.h,t0,len,FH,null,2);
+  if(t.kind==='wav')return wavEnv(t.file,t.h,t0,len,FH,null,2,t.sel);
+  if(t.kind==='vid'){const n=Math.ceil(len/FH),o=new Float32Array(n).fill(-120),a=Math.round(t0/FH);for(let i=0;i<n;i++){const k=a+i;if(k>=0&&k<t.fine.length)o[i]=t.fine[k]}return o}
   if(t.kind==='comp')return monoEnv(t.mono,t.msr,t0,len,FH);
   return new Float32Array(Math.ceil(len/FH)).fill(-120);
 }
@@ -266,7 +290,7 @@ function ascFrom(d,es){let p=es.s+4;const len=()=>{let l=0,b;do{b=d.getUint8(p++
     else if(tag===5)return new Uint8Array(d.buffer.slice(p,p+l));
     else p+=l}
   return null}
-async function videoEnv(file,maxSec,onp){
+async function videoEnv(file,maxSec,onp,split){
   let pos=0,moov=null;
   while(pos<file.size){const d=await rdv(file,pos,16);let z=d.getUint32(0);const t=S4(d,4);if(z===1)z=d.getUint32(8)*2**32+d.getUint32(12);else if(z===0)z=file.size-pos;if(z<8)break;if(t==='moov'){moov={pos,z};break}pos+=z}
   if(!moov)throw new Error('formato de vídeo não reconhecido');
@@ -287,29 +311,30 @@ async function videoEnv(file,maxSec,onp){
   const off=i=>co?d.getUint32(co.s+8+4*i):d.getUint32(c64.s+8+8*i)*2**32+d.getUint32(c64.s+12+8*i);
   const sc=g('stsc'),nS=d.getUint32(sc.s+4),scE=[];for(let i=0;i<nS;i++)scE.push([d.getUint32(sc.s+8+12*i)-1,d.getUint32(sc.s+12+12*i)]);
   const spc=i=>{let v=scE[0][1];for(const [f,s] of scE){if(f<=i)v=s;else break}return v};
-  const env=new Env(sr,FH), stop=maxSec*sr;let frames=0;
+  const env=new Env(sr,FH), envs=split?Array.from({length:ch},()=>new Env(sr,FH)):null, stop=maxSec*sr;let frames=0;
+  const out=()=>({env:Float32Array.from(env.out),envs:envs?envs.map(e=>Float32Array.from(e.out)):[],sr,skip});
   let cache={o:-1,l:0,u:null,dv:null};
   const get=async(o,l)=>{if(o<cache.o||o+l>cache.o+cache.l){const L=Math.max(l,4<<20),u=new Uint8Array(await file.slice(o,o+L).arrayBuffer());cache={o,l:u.length,u,dv:new DataView(u.buffer)}}return o-cache.o};
   const pcm=['lpcm','twos','sowt','in24','in32','fl32','ipcm','fpcm','raw ','NONE'].includes(fmt);
   if(pcm){
     const bps=bits/8;
     for(let i=0;i<nC&&frames<stop;i++){const n=spc(i),p0=await get(off(i),n*bpf),rd=pcmReader(cache.u,cache.dv,bps,flt,le);
-      for(let f=0;f<n;f++){let x=0;for(let q=0;q<ch;q++)x+=rd(p0+f*bpf+q*bps);env.push(x/ch)}
+      for(let f=0;f<n;f++){let x=0;for(let q=0;q<ch;q++){const v=rd(p0+f*bpf+q*bps);x+=v;if(envs)envs[q].push(v)}env.push(x/ch)}
       frames+=n;if(i%200===0){onp&&onp(frames/stop);await tick()}}
-    return {env:Float32Array.from(env.out),sr,skip};
+    return out();
   }
   if(!/^mp4a/.test(fmt)||!window.AudioDecoder)throw new Error('áudio '+fmt.trim()+' não suportado');
   const es=deep(d,kids,eEnd,'esds'),asc=es&&ascFrom(d,es);if(!asc)throw new Error('configuração AAC não encontrada');
   const sz=g('stsz'),fix=d.getUint32(sz.s+4),size=k=>fix||d.getUint32(sz.s+12+4*k);
   const dec=new AudioDecoder({output:a=>{const n=a.numberOfFrames,c=a.numberOfChannels,bufs=[];for(let q=0;q<c;q++){const b=new Float32Array(n);a.copyTo(b,{planeIndex:q,format:'f32-planar'});bufs.push(b)}
-      for(let f=0;f<n;f++){let x=0;for(let q=0;q<c;q++)x+=bufs[q][f];env.push(x/c)}a.close()},error:()=>{}});
+      for(let f=0;f<n;f++){let x=0;for(let q=0;q<c;q++){x+=bufs[q][f];if(envs&&envs[q])envs[q].push(bufs[q][f])}env.push(x/c)}a.close()},error:()=>{}});
   dec.configure({codec:'mp4a.40.'+(asc[0]>>3),sampleRate:sr,numberOfChannels:ch,description:asc});
   let k=0;
   for(let i=0;i<nC&&frames<stop;i++){const n=spc(i);let o=off(i),tot=0;for(let j=0;j<n;j++)tot+=size(k+j);const p0=await get(o,tot);let p=p0;
     for(let j=0;j<n;j++,k++){const s=size(k);dec.decode(new EncodedAudioChunk({type:'key',timestamp:Math.round(frames/sr*1e6),data:cache.u.subarray(p,p+s)}));p+=s;frames+=1024}
     if(dec.decodeQueueSize>64)await new Promise(r=>setTimeout(r,5));if(i%100===0){onp&&onp(frames/stop);await tick()}}
   await dec.flush();dec.close();
-  return {env:Float32Array.from(env.out),sr,skip};
+  return out();
 }
 async function camAudio(file,onp){
   try{return await videoEnv(file,SYNC_SEC,onp)}
@@ -349,7 +374,7 @@ async function syncAll(){
     }
     // 2) câmeras contra a mistura dos microfones
     const mix=powSum(tracks.map(t=>Float32Array.from({length:r0.lv.length},(_,i)=>lvAt(t,i))));
-    for(const c of [1,2,3]){
+    for(const c of CAMS){
       if(!vfiles[c]){out.push(`Cam0${c}: sem vídeo carregado`);continue}
       $('syncRes').textContent=`Lendo o áudio da Cam0${c}…`;
       const ca=await camAudio(vfiles[c],p=>prog(p)),fine=ca.env;
@@ -389,50 +414,77 @@ function getAct(thr){
   return want;
 }
 // Corte guiado pelo áudio: a câmera vai para quem está falando.
-// hold = quanto tempo a fala precisa durar para virar corte; minShot = menor plano permitido.
-// maxShot = dinamismo: se a mesma pessoa ficar mais que isso na tela, entra o plano aberto (Cam01)
-// numa pausa natural da fala e volta para ela na pausa seguinte.
-function cutWith(want,{minShot,hold,maxShot,t0,t1}){
+// hold = quanto a fala precisa durar para virar corte; minShot = menor plano permitido;
+// maxShot = dinamismo (plano aberto numa pausa quando a mesma pessoa fala por muito tempo).
+// Do estilo: openCam (câmera da abertura; 0 = quem fala primeiro), reactWide (reações curtas vão para o aberto),
+// noWideOpen (sem aberto na fala de abertura), endWide (últimos N s no aberto).
+function cutWith(want,{minShot,hold,maxShot,t0,t1,openCam=0,reactWide=false,noWideOpen=false,endWide=0}){
   const i0=Math.floor(t0/HOP),i1=Math.floor(t1/HOP);
   let first=1;for(let i=i0;i<i1;i++)if(want[i]){first=want[i];break}
-  const out=[{t:t0,cam:first}];let cur=first,shotStart=t0,pend=0,pendT=0,back=null,nb=0;
-  const cut=(t,c)=>{out.push({t,cam:c});cur=c;shotStart=t;pend=0};
+  if(openCam)first=openCam;
+  const out=[{t:t0,cam:first}];let cur=first,shotStart=t0,pend=0,pendT=0,back=null,react=null,nb=0,opened=!noWideOpen;
+  const cut=(t,c)=>{if(c!==1&&cur!==1&&c!==cur)opened=true;out.push({t,cam:c});cur=c;shotStart=t;pend=0};
   // olha à frente: se outra pessoa fala nos próximos 6 s, a troca já dá o dinamismo
   const changeSoon=i=>{if(i1-i<60)return true;for(let j=i+1;j<Math.min(i1,i+60);j++)if(want[j]&&want[j]!==1&&want[j]!==cur)return true;return false};
+  // duração da fala de d a partir de k (tolera pausas de 1,5 s) e quem fala depois
+  const runOf=(k,d)=>{let last=k,gap=0,j=k;for(;j<i1;j++){const w=want[j];if(w===d){last=j;gap=0}else if(w===0||w===1){if(++gap>15)break}else break}
+    let nx=0;for(let q=last+1;q<Math.min(i1,last+40);q++)if(want[q]&&want[q]!==1&&want[q]!==d){nx=want[q];break}return {len:(last-k+1)*HOP,end:(last+1)*HOP,next:nx}};
   for(let i=i0;i<i1;i++){
     const t=i*HOP, w=want[i], d=w||cur;
-    // durante a variação no aberto: volta para quem fala numa pausa (ou no máximo em back.max)
+    if(react){                                        // reação curta mostrada no aberto
+      if(w===react.back){if(t>=react.until){const c=react.back;react=null;cut(Math.max(shotStart+minShot,t-HOP),c)}continue}
+      if(w===0||w===1||(w===react.cam&&t<react.until+1.5))continue;
+      react=null;
+    }
     if(back){
-      if(w&&w!==1&&w!==back.cam){back=null}           // outra pessoa começou: segue a regra normal
+      if(w&&w!==1&&w!==back.cam){back=null}
       else{
-        // volta quando a pessoa retoma a fala depois de uma pausa, ou à força em back.max
         if(w===0)back.paused=true;
         if(t>=back.min&&w===back.cam&&(back.paused||t>=back.max)){const c=back.cam;back=null;cut(Math.max(shotStart+minShot,t-HOP),c)}
         continue}
     }
     if(d!==cur){
       if(pend!==d){pend=d;pendT=t}
-      else if(t-pendT>=hold){                         // fala confirmada: corta no começo dela (um pouco antes)
+      else if(t-pendT>=hold){
         const ct=Math.max(pendT-HOP,shotStart+minShot);
-        if(ct<=t)cut(ct,d);
+        if(ct<=t){
+          const k=Math.round(pendT/HOP),r=reactWide&&d!==1&&cur!==1?runOf(k,d):null;
+          if(r&&r.len<2.5&&r.next===cur){react={cam:d,back:cur,until:r.end};cut(ct,1)}
+          else cut(ct,d);
+        }
       }
     }else pend=0;
-    // dinamismo: plano longo na mesma pessoa → aberto na próxima pausa (ou forçado 8 s depois)
-    if(maxShot>0&&cur!==1&&t-shotStart>maxShot&&(w===0||t-shotStart>maxShot+8)&&!changeSoon(i)){
-      const dur=3+(nb++%3);                           // varia 3, 4, 5 s para não ficar mecânico
+    if(opened&&maxShot>0&&cur!==1&&t-shotStart>maxShot&&(w===0||t-shotStart>maxShot+8)&&!changeSoon(i)){
+      const dur=3+(nb++%3);
       back={cam:cur,min:t+dur,max:t+dur+3};cut(t,1);
     }
   }
-  // limpa planos minúsculos no fim
+  if(endWide>0&&t1-endWide>t0+1){const te=t1-endWide;while(out.length>1&&out[out.length-1].t>=te)out.pop();if(out[out.length-1].cam!==1)out.push({t:te,cam:1})}
   while(out.length>1&&t1-out[out.length-1].t<.5)out.pop();
   out.push({t:t1,cam:0});return out;
 }
+// estilos aprendidos das skills de cada podcast (só o que depende do áudio e das câmeras)
+const STYLES={
+  proprio:{n:'Próprio',pace:'mid',dyn:25,open:'',react:true,noWideOpen:false,endWide:0,
+    note:'Segue quem fala. Aberto nas falas cruzadas, nas reações curtas e quando alguém fala por muito tempo.'},
+  cp:{n:'CP',pace:'mid',dyn:25,open:'',react:false,noWideOpen:false,endWide:0,
+    note:'Capital Político: host na Cam02, convidado na Cam03, aberto como respiro. Vinheta, LUT e lower thirds ficam com o plugin CP Montador.'},
+  if:{n:'IF',pace:'mid',dyn:20,open:'guest',react:true,noWideOpen:false,endWide:5,
+    note:'Intrigas e Fofocas: abre no convidado, reações curtas do host vão para o aberto e os últimos 5 s ficam no aberto.'},
+  cpnp:{n:'CPnP',pace:'mid',dyn:25,open:'host',react:false,noWideOpen:true,endWide:4.6,
+    note:'Compras Públicas na Prática: abre no host (Cam02), sem aberto na fala de abertura, aberto como respiro e na cauda final.'},
+  qtac:{n:'QTAC',pace:'mid',dyn:25,open:'',react:true,noWideOpen:false,endWide:0,
+    note:'QTAC: close de quem fala, aberto nas reações e falas cruzadas. Lapelas: L = Bruno, R = convidado (marque "Separar canais L/R").'},
+};
+let style='proprio';try{style=localStorage.getItem('cpmcStyle')||'proprio';if(!STYLES[style])style='proprio'}catch(e){}
+const roleCam=r=>{const t=tracks.find(x=>r.includes(x.role)&&x.cam);return t?t.cam:0};
+function styleOpts(){const S=STYLES[style];return {openCam:S.open==='host'?roleCam(['h']):S.open==='guest'?roleCam(['g1','g2']):0,reactWide:S.react,noWideOpen:S.noWideOpen,endWide:S.endWide}}
 const median=c=>{const d=[];for(let i=0;i<c.length-1;i++)if(c[i].cam)d.push(c[i+1].t-c[i].t);d.sort((a,b)=>a-b);return d.length?d[Math.floor(d.length/2)]:0};
 const range=()=>{const t0=Math.max(0,parseT(String($('tIn').value).replace(',','.'))||0),te=parseT(String($('tOut').value).replace(',','.'));return {t0:Math.min(t0,dur),t1:Math.max(t0+1,Math.min(te==null||te<=0?dur:te,dur))}};
 function commit(nc,note){if(cuts.length)undo.push(JSON.stringify(cuts));cuts=nc;render();if(note)$('paceMsg').textContent=note}
 function autoCut(note){
   if(!tracks.length)return;
-  const p={minShot:num('minShot'),hold:num('hold'),maxShot:num('maxShot'),...range()};
+  const p={minShot:num('minShot'),hold:num('hold'),maxShot:num('maxShot'),...range(),...styleOpts()};
   const nc=cutWith(getAct(num('thr')),p);
   commit(nc,note===false?'':`Corte refeito: ${nc.length-1} planos, mediana ${median(nc).toFixed(1).replace('.',',')} s.`);
 }
@@ -441,7 +493,7 @@ const PACES={fast:{hold:.4,minShot:.8},mid:{hold:1,minShot:1.5},slow:{hold:2.5,m
 let pace=null;const recut=()=>pace?setPace(pace):autoCut();
 function setPace(k){
   if(!tracks.length)return;pace=k;const P=PACES[k],r=range(),want=getAct(num('thr'));
-  const c=cutWith(want,{minShot:P.minShot,hold:P.hold,maxShot:num('maxShot'),...r});
+  const c=cutWith(want,{minShot:P.minShot,hold:P.hold,maxShot:num('maxShot'),...r,...styleOpts()});
   $('minShot').value=String(P.minShot).replace('.',',');$('hold').value=String(P.hold).replace('.',',');
   document.querySelectorAll('.pace button[data-p]').forEach(b=>b.classList.toggle('sel',b.dataset.p===k));
   try{localStorage.setItem('cpmcPace',k)}catch(e){}
@@ -452,6 +504,11 @@ function setDyn(v,silent){$('maxShot').value=v;document.querySelectorAll('.dyn b
   try{localStorage.setItem('cpmcDyn',v)}catch(e){};if(!silent)recut()}
 document.querySelectorAll('.dyn button').forEach(b=>b.onclick=()=>setDyn(b.dataset.v));
 try{const v=localStorage.getItem('cpmcDyn');setDyn(v==null?25:v,true)}catch(e){setDyn(25,true)}
+function setStyle(k,silent){style=k;try{localStorage.setItem('cpmcStyle',k)}catch(e){}
+  document.querySelectorAll('.sty button').forEach(b=>b.classList.toggle('sel',b.dataset.s===k));$('styNote').textContent=STYLES[k].note;
+  setDyn(STYLES[k].dyn,true);if(!silent)setPace(STYLES[k].pace)}
+document.querySelectorAll('.sty button').forEach(b=>b.onclick=()=>setStyle(b.dataset.s));
+setStyle(style,true);
 let deb=0;
 ['tIn','tOut','minShot','hold','thr','maxShot'].forEach(id=>{const f=()=>{clearTimeout(deb);deb=setTimeout(()=>{pace=null;document.querySelectorAll('.dyn button').forEach(b=>b.classList.toggle('sel',+b.dataset.v===num('maxShot')));document.querySelectorAll('.pace button[data-p]').forEach(b=>b.classList.remove('sel'));saveCfg();autoCut()},500)};$(id).addEventListener('input',f);$(id).addEventListener('change',f)});
 
@@ -493,7 +550,7 @@ function loop(ts){if(!playing)return;if(!auds.length){vt+=(ts-(last||ts))/1000;i
 $('play').onclick=()=>{playing=!playing;$('play').textContent=playing?'❚❚ Pausar':'▶ Tocar';
   if(playing){last=0;
     try{if(!actx&&auds.length)actx=new (window.AudioContext||window.webkitAudioContext)();
-      auds.forEach(a=>{if(!a.g&&actx){const s=actx.createMediaElementSource(a.el);a.g=actx.createGain();s.connect(a.g).connect(actx.destination)}});
+      auds.forEach(a=>{if(!a.g&&actx){const s=actx.createMediaElementSource(a.el);a.g=actx.createGain();if(a.t.sel>=0){const sp=actx.createChannelSplitter(2);s.connect(sp);sp.connect(a.g,a.t.sel)}else s.connect(a.g);a.g.connect(actx.destination)}});
       actx&&actx.resume()}catch(e){}
     applyGains();const t=now();auds.forEach(a=>{a.el.currentTime=Math.max(0,t+a.t.off);a.el.play().catch(()=>msg('Toque de novo para liberar o áudio'))});requestAnimationFrame(loop)}
   else{auds.forEach(a=>a.el.pause());Object.values(vids).forEach(v=>v.pause())}};
@@ -526,11 +583,11 @@ const ro=new ResizeObserver(()=>draw());ro.observe(sc);
 
 function stats(){
   const sh=[];for(let i=0;i<cuts.length-1;i++)if(cuts[i].cam)sh.push({c:cuts[i].cam,d:cuts[i+1].t-cuts[i].t});
-  const tot=sh.reduce((s,x)=>s+x.d,0)||1,by={1:0,2:0,3:0};sh.forEach(x=>by[x.c]+=x.d);
+  const tot=sh.reduce((s,x)=>s+x.d,0)||1,by={1:0,2:0,3:0,4:0};sh.forEach(x=>by[x.c]+=x.d);
   const ds=sh.map(x=>x.d).sort((a,b)=>a-b);
   $('nShots').textContent=sh.length;$('med').textContent=ds.length?ds[Math.floor(ds.length/2)].toFixed(1):'0';
-  $('share').innerHTML=[1,2,3].map(c=>`<span style="width:${by[c]/tot*100}%;background:${COL[c]}"></span>`).join('');
-  $('shareTxt').innerHTML=[[1,'Aberto'],[2,'Host'],[3,'Convidado']].map(([c,n])=>`<div class="row"><span>CAM ${c} · ${n}</span><b>${Math.round(by[c]/tot*100)}%</b></div>`).join('');
+  $('share').innerHTML=CAMS.map(c=>`<span style="width:${by[c]/tot*100}%;background:${COL[c]}"></span>`).join('');
+  $('shareTxt').innerHTML=[[1,'Aberto'],[2,'Host'],[3,'Convidado'],[4,'Extra']].filter(([c])=>c<4||by[4]>0).map(([c,n])=>`<div class="row"><span>CAM ${c} · ${n}</span><b>${Math.round(by[c]/tot*100)}%</b></div>`).join('');
 }
 function render(){stats();draw();syncVideo(false)}
 
@@ -539,7 +596,7 @@ function trackList(){
   $('trks').innerHTML=tracks.map((t,i)=>`<div class="trk"><span class="tn">${esc(t.name)}</span>
     <button class="del" data-d="${i}" aria-label="Remover ${esc(t.name)}">Remover</button>
     <div class="sel2"><label>Quem fala<select data-i="${i}">${Object.entries(ROLES).map(([k,[n]])=>`<option value="${k}">${n}</option>`).join('')}</select></label>
-    <label>Câmera<select data-c="${i}" ${t.role==='x'?'disabled':''}><option value="1">Cam01 · aberto</option><option value="2">Cam02</option><option value="3">Cam03</option></select></label></div>
+    <label>Câmera<select data-c="${i}" ${t.role==='x'?'disabled':''}><option value="1">Cam01 · aberto</option><option value="2">Cam02</option><option value="3">Cam03</option><option value="4">Cam04</option></select></label></div>
     <div class="gn"><span>Ganho</span><input type="range" min="-20" max="12" step="0.5" value="${t.gain}" data-g="${i}" aria-label="Ganho de ${esc(t.name)}"><output id="go${i}">${t.gain>0?'+':''}${t.gain} dB</output></div>
     <label class="of">Atraso em relação à 1ª faixa (s)<input type="number" step="0.01" value="${t.off.toFixed(2)}" data-o="${i}" ${i?'':'disabled'}></label></div>`).join('');
   $('trks').querySelectorAll('[data-i]').forEach(s=>{s.value=tracks[s.dataset.i].role;s.onchange=()=>{const t=tracks[s.dataset.i];t.role=s.value;if(ROLES[t.role][1])t.cam=ROLES[t.role][1];trackList();recut()}});
@@ -551,7 +608,7 @@ function trackList(){
 }
 function removeTrack(i){
   const t=tracks[i];if(!t)return;
-  if(i===0&&tracks.length>1){const o=tracks[1].off;tracks.forEach(x=>x.off-=o);[1,2,3].forEach(c=>{const f=$('o'+c);f.value=((parseFloat(String(f.value).replace(',','.'))||0)-o).toFixed(2)})}
+  if(i===0&&tracks.length>1){const o=tracks[1].off;tracks.forEach(x=>x.off-=o);CAMS.forEach(c=>{const f=$('o'+c);f.value=((parseFloat(String(f.value).replace(',','.'))||0)-o).toFixed(2)})}
   tracks.splice(i,1);buildAudio();
   if(!tracks.length){dur=0;cuts=[];undo=[];demo=true;$('trks').innerHTML='';layers();render();return msg('Faixa removida. Escolha os áudios de novo.')}
   dur=tracks[0].lv.length*HOP;undo=[];cuts=[];trackList();recut();msg(t.name+' removido.');
@@ -564,11 +621,12 @@ $('zero').onclick=()=>{tracks.forEach(t=>t.gain=0);trackList();applyGains();draw
 $('wavIn').onchange=async e=>{
   msg('Recebi '+e.target.files.length+' arquivo(s)…');
   const files=[...e.target.files].sort((a,b)=>a.name.localeCompare(b.name));if(!files.length)return;
-  if(files.some(f=>!/\.(wav|m4a|mp3|aac|flac|ogg|opus)$/i.test(f.name)))return msg('Formatos aceitos: WAV, M4A, MP3, AAC, FLAC, OGG, OPUS.');
+  if(files.some(f=>!/\.(wav|m4a|mp3|aac|flac|ogg|opus|mp4|mov|mxf)$/i.test(f.name)))return msg('Formatos aceitos: WAV, M4A, MP3, AAC, FLAC, OGG, OPUS ou o vídeo (MP4/MOV) com as lapelas.');
   const keep=demo?[]:tracks,nt=[];
   try{
-    for(const [i,f] of files.entries()){msg('Analisando '+f.name+'…');const r=await levels(f,p=>prog((i+p)/files.length));
-      const role=defRole(keep.length+i);nt.push({name:f.name,file:f,role,cam:ROLES[role][1]||1,gain:0,off:0,mute:false,...r})}
+    const split=$('splitLR').checked;
+    for(const [i,f] of files.entries()){msg('Analisando '+f.name+'…');const rs=await loadAudio(f,p=>prog((i+p)/files.length),split);
+      for(const r of rs){const role=defRole(keep.length+nt.length);nt.push({name:f.name+(r.sel===0?' (L)':r.sel===1?' (R)':''),src:f.name,file:f,role,cam:ROLES[role][1]||1,gain:0,off:0,mute:false,...r})}}
     tracks=keep.concat(nt);e.target.value='';demo=false;$('demoNote').textContent='';
     dur=tracks[0].lv.length*HOP;buildAudio();
     msg(`${tracks.length} faixa(s), ${fmt(dur)}. Confira quem fala em cada uma e toque em "Sincronizar automaticamente".`);
@@ -578,7 +636,7 @@ $('wavIn').onchange=async e=>{
 document.querySelectorAll('.vin').forEach(inp=>inp.onchange=()=>{const f=inp.files[0],c=inp.dataset.cam;if(!f)return;
   vfiles[c]=f;if(vids[c].src)URL.revokeObjectURL(vids[c].src);vids[c].src=URL.createObjectURL(f);vnames[c]=f.name;$('fn'+c).textContent=f.name;
   vids[c].onerror=()=>msg('O tablet não consegue exibir o vídeo da Cam0'+c+' (a sincronização ainda funciona). Para assistir, use uma cópia em 720p.');syncVideo(true)});
-['o1','o2','o3'].forEach(k=>$(k).onchange=()=>syncVideo(true));
+['o1','o2','o3','o4'].forEach(k=>$(k).onchange=()=>syncVideo(true));
 $('base').onchange=saveCfg;
 
 // ---------- XML (FCP7) que o Premiere importa como 05_Edicao_v1 ----------
@@ -590,13 +648,15 @@ function xml(){
   const fileTag=(id,name,path,dF,video,ch)=>{if(seen[id])return`<file id="${id}"/>`;seen[id]=1;
     return`<file id="${id}"><name>${esc(name)}</name><pathurl>${esc(url(path))}</pathurl>${rate}<duration>${dF}</duration><media>${video?'<video><samplecharacteristics><width>3840</width><height>2160</height></samplecharacteristics></video>':''}<audio><samplecharacteristics><samplerate>48000</samplerate></samplecharacteristics><channelcount>${ch}</channelcount></audio></media></file>`};
   const level=g=>`<filter><effect><name>Audio Levels</name><effectid>audiolevels</effectid><effectcategory>audiolevels</effectcategory><effecttype>audiolevels</effecttype><mediatype>audio</mediatype><parameter><parameterid>level</parameterid><name>Level</name><valuemin>0</valuemin><valuemax>3.98109</valuemax><value>${db2lin(g).toFixed(5)}</value></parameter></effect></filter>`;
-  let n=0;const vtr={1:'',2:'',3:''};
+  let n=0;const vtr={1:'',2:'',3:'',4:''};
   for(let i=0;i<cuts.length-1;i++){const k=cuts[i];if(!k.cam)continue;const c=k.cam,off=+$('o'+c).value||0;
     const s=fr(k.t-t0),e=fr(cuts[i+1].t-t0),inF=Math.max(0,fr(k.t+off)),fd=fr(vids[c].duration||dur+600);
     vtr[c]+=`<clipitem id="v${++n}"><name>${esc(vnames[c])}</name><enabled>TRUE</enabled><duration>${fd}</duration>${rate}<start>${s}</start><end>${e}</end><in>${inF}</in><out>${inF+e-s}</out>${fileTag('cam'+c,vnames[c],`${base}/02_bruto/01_videos/Cam0${c}/${vnames[c]}`,fd,true,2)}</clipitem>`}
-  const atr=tracks.map((t,j)=>{const fd=fr(t.lv.length*HOP),src=t0+t.off,st=src<0?fr(-src):0,inF=Math.max(0,fr(src));
-    return`<track><clipitem id="a${j+1}"><name>${esc(t.name)}</name><enabled>TRUE</enabled><duration>${fd}</duration>${rate}<start>${st}</start><end>${seqDur}</end><in>${inF}</in><out>${inF+seqDur-st}</out>${fileTag('aud'+j,t.name,`${base}/02_bruto/02_audios/${t.name}`,fd,false,t.ch)}<sourcetrack><mediatype>audio</mediatype><trackindex>1</trackindex></sourcetrack>${t.gain?level(t.gain):''}</clipitem></track>`}).join('');
-  return`<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE xmeml>\n<xmeml version="4"><sequence id="seq1"><name>05_Edicao_v1</name><duration>${seqDur}</duration>${rate}<media><video><format><samplecharacteristics>${rate}<width>3840</width><height>2160</height><pixelaspectratio>square</pixelaspectratio></samplecharacteristics></format>${[1,2,3].map(c=>`<track>${vtr[c]}</track>`).join('')}</video><audio>${atr}</audio></media></sequence></xmeml>`;
+  const srcIds={};
+  const atr=tracks.map((t,j)=>{const fd=fr(t.lv.length*HOP),src=t0+t.off,st=src<0?fr(-src):0,inF=Math.max(0,fr(src)),sn=t.src||t.name;
+    const cc=CAMS.find(c=>vfiles[c]&&vnames[c]===sn), path=cc?`${base}/02_bruto/01_videos/Cam0${cc}/${sn}`:`${base}/02_bruto/02_audios/${sn}`, fid=cc?'cam'+cc:(srcIds[sn]=srcIds[sn]||'aud'+j);
+    return`<track><clipitem id="a${j+1}"><name>${esc(t.name)}</name><enabled>TRUE</enabled><duration>${fd}</duration>${rate}<start>${st}</start><end>${seqDur}</end><in>${inF}</in><out>${inF+seqDur-st}</out>${fileTag(fid,sn,path,fd,!!cc,t.ch)}<sourcetrack><mediatype>audio</mediatype><trackindex>${t.sel>=0?t.sel+1:1}</trackindex></sourcetrack>${t.gain?level(t.gain):''}</clipitem></track>`}).join('');
+  return`<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE xmeml>\n<xmeml version="4"><sequence id="seq1"><name>05_Edicao_v1</name><duration>${seqDur}</duration>${rate}<media><video><format><samplecharacteristics>${rate}<width>3840</width><height>2160</height><pixelaspectratio>square</pixelaspectratio></samplecharacteristics></format>${CAMS.filter(c=>c<4||vtr[4]).map(c=>`<track>${vtr[c]}</track>`).join('')}</video><audio>${atr}</audio></media></sequence></xmeml>`;
 }
 // No app Android: "Salvar no aparelho" abre o Salvar como do Android; "Enviar para…" abre o compartilhar
 const Cap=window.Capacitor, native=!!(Cap&&Cap.isNativePlatform&&Cap.isNativePlatform());

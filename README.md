@@ -20,7 +20,7 @@ O GitHub compila o app sozinho a cada envio para o branch `main`, usando o arqui
 - **Enviar para…:** abre o menu de compartilhar (WhatsApp, Quick Share, Drive, e-mail…).
 - Abre em tela cheia, com ícone próprio, e não depende do link do Claude.
 - **Projeto salvo:** o app salva sozinho a cada alteração e ao ir para segundo plano. Ao reabrir, o corte e os ajustes voltam; os arquivos de mídia precisam ser escolhidos de novo para ouvir, assistir ou sincronizar.
-- **S-Log3 Cine para Rec. 709:** mostra as câmeras no monitor com o LUT `UCC_Sony_SLog3Cine_to_709` (só na visualização; no Premiere o LUT continua sendo aplicado na edição).
+- **S-Log3 Cine para Rec. 709:** mostra as câmeras no monitor com o LUT oficial da Sony `1_SGamut3CineSLog3_To_LC-709` (só na visualização; no Premiere o LUT continua sendo aplicado na edição).
 
 ## Mudar o app
 O app inteiro está em `www/index.html`. Depois de alterar, envie para o GitHub e um APK novo é gerado.

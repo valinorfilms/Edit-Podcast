@@ -107,6 +107,8 @@ body.homeOn{overflow:hidden}
 .hcont{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px;border-radius:12px;background:var(--c2);color:#fff;margin-bottom:16px}
 .hcont button{background:#fff;color:#111;border:0}
 @media(max-width:560px){.cats{grid-template-columns:1fr}.cat{min-height:0}}
+.back{min-height:44px;padding:0 14px;font-weight:700}
+.pickrow{display:flex;gap:8px;align-items:center}.pickrow .pick{flex:1}.pickrow .clr{min-height:56px;color:var(--tally);border-color:var(--tally)}
 @media(max-width:760px){.deck{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -114,6 +116,7 @@ body.homeOn{overflow:hidden}
 <body>
 <div id="home" class="home" hidden>
  <div class="hwrap">
+  <button id="hBack" class="back" hidden style="margin-bottom:12px">← Voltar ao projeto</button>
   <div class="hhead"><span class="hlogo" aria-hidden="true"><i style="background:var(--c1)"></i><i style="background:var(--c2)"></i><i style="background:var(--c3)"></i></span><h1>Multicam mobile</h1></div>
   <div class="tabs" role="tablist"><button role="tab" data-tab="new" aria-selected="true">Novo projeto</button><button role="tab" data-tab="list" aria-selected="false">Projetos</button></div>
   <section id="tabNew">
@@ -127,8 +130,8 @@ body.homeOn{overflow:hidden}
  </div>
 </div>
 <div class="wrap">
- <div class="top"><h1>Multicam mobile</h1><span class="note" id="demoNote">Dados de exemplo — carregue os áudios do episódio para começar.</span>
-  <div class="proj"><span class="note" id="saveState"></span><span id="projName" class="note" style="font-weight:600;color:var(--ink)"></span><button id="saveBtn">Salvar projeto</button><button id="homeBtn">Projetos</button></div></div>
+ <div class="top"><div style="display:flex;align-items:center;gap:10px"><button id="homeBtn" class="back" aria-label="Voltar para o início">← Início</button><h1>Multicam mobile</h1></div><span class="note" id="demoNote">Dados de exemplo — carregue os áudios do episódio para começar.</span>
+  <div class="proj"><span class="note" id="saveState"></span><span id="projName" class="note" style="font-weight:600;color:var(--ink)"></span><button id="saveBtn">Salvar projeto</button></div></div>
 
  <div class="deck">
   <div class="card">
@@ -180,10 +183,10 @@ body.homeOn{overflow:hidden}
   </div>
   <div class="card">
    <h2>2 · Vídeos e sincronização</h2>
-   <label class="pick">Cam01 · aberto<span class="fn" id="fn1">nenhum vídeo</span><input type="file" data-cam="1" class="vin"></label>
-   <label class="pick">Cam02 · host<span class="fn" id="fn2">nenhum vídeo</span><input type="file" data-cam="2" class="vin"></label>
-   <label class="pick">Cam03 · convidado<span class="fn" id="fn3">nenhum vídeo</span><input type="file" data-cam="3" class="vin"></label>
-   <label class="pick">Cam04 · extra (opcional)<span class="fn" id="fn4">nenhum vídeo</span><input type="file" data-cam="4" class="vin"></label>
+   <div class="pickrow"><label class="pick">Cam01 · aberto<span class="fn" id="fn1">nenhum vídeo</span><input type="file" data-cam="1" class="vin"></label><button class="clr" data-clr="1" aria-label="Limpar Cam01" hidden>Limpar</button></div>
+   <div class="pickrow"><label class="pick">Cam02 · host<span class="fn" id="fn2">nenhum vídeo</span><input type="file" data-cam="2" class="vin"></label><button class="clr" data-clr="2" aria-label="Limpar Cam02" hidden>Limpar</button></div>
+   <div class="pickrow"><label class="pick">Cam03 · convidado<span class="fn" id="fn3">nenhum vídeo</span><input type="file" data-cam="3" class="vin"></label><button class="clr" data-clr="3" aria-label="Limpar Cam03" hidden>Limpar</button></div>
+   <div class="pickrow"><label class="pick">Cam04 · extra (opcional)<span class="fn" id="fn4">nenhum vídeo</span><input type="file" data-cam="4" class="vin"></label><button class="clr" data-clr="4" aria-label="Limpar Cam04" hidden>Limpar</button></div>
    <button class="pri" id="sync" style="width:100%;margin-top:6px">Sincronizar automaticamente</button>
    <div id="syncRes" class="note" style="margin-top:6px">Carregue os áudios e os vídeos. O app compara as formas de onda e acerta os atrasos sozinho.</div>
    <label>Atraso de cada câmera em relação aos áudios (s)</label>
@@ -742,6 +745,11 @@ document.querySelectorAll('.vin').forEach(inp=>inp.onchange=()=>{const f=inp.fil
   vfiles[c]=f;dirty=true;if(vids[c].src)URL.revokeObjectURL(vids[c].src);vids[c].src=URL.createObjectURL(f);vnames[c]=f.name;$('fn'+c).textContent=f.name;
   vids[c].onerror=()=>msg('O tablet não consegue exibir o vídeo da Cam0'+c+' (a sincronização ainda funciona). Para assistir, use uma cópia em 720p.');syncVideo(true)});
 ['o1','o2','o3','o4'].forEach(k=>$(k).onchange=()=>syncVideo(true));
+const clrVis=()=>document.querySelectorAll('[data-clr]').forEach(b=>b.hidden=!vfiles[b.dataset.clr]&&!(vnames[b.dataset.clr]&&vnames[b.dataset.clr]!=='C0001.MP4'));
+document.querySelectorAll('[data-clr]').forEach(b=>b.onclick=()=>{const c=b.dataset.clr;
+  vfiles[c]=null;if(vids[c].src){URL.revokeObjectURL(vids[c].src);vids[c].removeAttribute('src');vids[c].load()}
+  vnames[c]='C0001.MP4';$('fn'+c).textContent='nenhum vídeo';document.querySelector(`.vin[data-cam="${c}"]`).value='';dirty=true;clrVis();syncVideo(true);msg('Cam0'+c+' limpa. Escolha o vídeo certo.')});
+setInterval(clrVis,1500);
 $('base').onchange=saveCfg;
 
 // ---------- XML (FCP7) que o Premiere importa como 05_Edicao_v1 ----------
@@ -905,7 +913,7 @@ function setLut(on){lut=on;$('mon').classList.toggle('lut',on);$('lutBtn').setAt
 $('lutBtn').onclick=()=>{setLut(!lut);dirty=true};
 try{setLut(!!localStorage.getItem('cpmcLut'))}catch(e){}
 $('saveBtn').onclick=()=>saveProject(true);
-$('homeBtn').onclick=async()=>{await saveProject(false);try{sessionStorage.removeItem('mmOpen')}catch(e){}showHome()};
+$('homeBtn').onclick=async()=>{fromEditor=true;await saveProject(false);showHome()};
 document.addEventListener('input',()=>dirty=true,true);document.addEventListener('change',()=>dirty=true,true);
 setInterval(()=>{if(dirty)saveProject(false)},4000);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')saveProject(false)});
@@ -1037,7 +1045,7 @@ $('rCancel').onclick=async()=>{try{await RENDER.cancel()}catch(e){}rendering=fal
 setInterval(()=>{if(!rendering){inOutTxt();linkTxt()}},2000);ltList();tplChanged(false);
 
 // ---------- tela inicial: novo projeto e projetos salvos ----------
-let hCat=null;
+let hCat=null,fromEditor=false;
 function setTab(t){document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.tab===t)));$('tabNew').hidden=t!=='new';$('tabList').hidden=t!=='list';if(t==='list')renderList()}
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>setTab(b.dataset.tab));
 document.querySelectorAll('.cat').forEach(b=>b.onclick=()=>{hCat=b.dataset.cat;document.querySelectorAll('.cat').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));
@@ -1068,12 +1076,20 @@ $('hCreate').onclick=async()=>{
   openProject(id);
 };
 async function showHome(){
-  $('home').hidden=false;document.body.classList.add('homeOn');
+  $('home').hidden=false;document.body.classList.add('homeOn');$('hBack').hidden=!(fromEditor&&opened_);
   const all=await listProjects();setTab(all.length?'list':'new');
 }
 function hideHome(){$('home').hidden=true;document.body.classList.remove('homeOn')}
+$('hBack').onclick=hideHome;
 let opened_=false;try{opened_=sessionStorage.getItem('mmOpen')==='1'}catch(e){}
 if(!opened_)showHome();
+// botão voltar do Android: no editor salva e vai para o início; no início volta ao projeto aberto (ou minimiza, nunca fecha)
+const APP=native&&plug('App');
+if(APP)APP.addListener('backButton',async()=>{
+  if($('home').hidden){fromEditor=true;await saveProject(false);showHome();return}
+  if(fromEditor&&opened_){hideHome();return}
+  try{await APP.minimizeApp()}catch(e){}
+});
 
 // ---------- exemplo para abrir já em uso ----------
 (function(){dur=1200;const n=dur/HOP,h=new Float32Array(n),g=new Float32Array(n);let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;

@@ -15,6 +15,11 @@ O GitHub compila o app sozinho a cada envio para o branch `main`, usando o arqui
 2. Toque no arquivo baixado. Na primeira vez, o Android pede para **permitir instalar apps desta fonte**: permita para o Chrome.
 3. Para atualizar depois, é só baixar o APK novo e instalar por cima. Os dados e ajustes continuam.
 
+## Tela inicial e projetos
+- **Novo projeto:** nome + estilo (Podcast com modelo IF/CP, YouTube, Corporativo, Eventos). O editor abre com o estilo pronto, só faltam os arquivos.
+- **Projetos:** todos os projetos do tablet, com continuar, abrir, renomear e apagar. O app salva sozinho.
+- YouTube alterna as câmeras nas pausas do apresentador (planos de ~12 s). Corporativo e Eventos cobrem palestras e cerimônias; aftermovie com música ainda não.
+
 ## Diferenças em relação à versão web
 - **Salvar no aparelho:** abre o "Salvar como" do Android para escolher a pasta (Downloads, Documentos, SSD/pendrive, Drive…) e o nome do XML.
 - **Enviar para…:** abre o menu de compartilhar (WhatsApp, Quick Share, Drive, e-mail…).

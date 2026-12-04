@@ -88,14 +88,47 @@ details{margin-top:10px;border-top:1px solid var(--line);padding-top:6px}summary
 .trk .del{min-height:40px;padding:0 12px;font-size:14px;color:var(--tally);border-color:var(--tally)}
 .trk .sel2{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:8px}.trk .sel2 label{margin:0}
 .chk{display:flex;gap:10px;align-items:center;min-height:44px;font-size:15px;color:var(--ink);margin:4px 0}.chk input{width:22px;height:22px;min-height:0}
+.home{position:fixed;inset:0;z-index:50;background:var(--bg);overflow:auto}
+body.homeOn{overflow:hidden}
+.hwrap{max-width:880px;margin:0 auto;padding:calc(24px + env(safe-area-inset-top)) max(4vw,16px) 48px}
+.hhead{display:flex;align-items:center;gap:14px;margin-bottom:18px}.hhead h1{font-size:clamp(28px,4vw,40px)}
+.hlogo{display:flex;gap:4px;height:34px;align-items:flex-end}.hlogo i{display:block;width:11px;border-radius:3px;height:100%}.hlogo i:first-child{height:70%}.hlogo i:last-child{height:85%;outline:3px solid var(--tally);outline-offset:1px}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:16px}
+.tabs button{border:0;border-bottom:3px solid transparent;border-radius:0;background:none;min-height:48px;font-size:16px;color:var(--mut)}
+.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--tally)}
+.cats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.cat{display:flex;flex-direction:column;align-items:flex-start;gap:6px;text-align:left;min-height:150px;padding:16px;border-radius:12px;border:2px solid var(--line);background:var(--panel)}
+.cat svg{width:40px;height:40px;color:var(--c2)}.cat b{font:700 20px "Inter Tight",Inter,sans-serif}.cat small{font:400 14px/1.4 Inter,sans-serif;color:var(--mut)}
+.cat[aria-pressed=true]{border-color:var(--tally);box-shadow:0 0 0 2px var(--tally)}
+.hsub{margin-top:12px}.hbig{width:100%;min-height:56px;margin-top:18px;font-size:17px}
+.hp{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 12px;align-items:center;padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--panel);margin-bottom:10px}
+.hp b{font:600 17px Inter,sans-serif;overflow-wrap:anywhere}.hp .meta{font-size:13px;color:var(--mut)}.hp .act{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap}.hp .act button{min-height:42px}
+.hp .act .del{color:var(--tally);border-color:var(--tally)}
+.hcont{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px;border-radius:12px;background:var(--c2);color:#fff;margin-bottom:16px}
+.hcont button{background:#fff;color:#111;border:0}
+@media(max-width:560px){.cats{grid-template-columns:1fr}.cat{min-height:0}}
 @media(max-width:760px){.deck{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
+<div id="home" class="home" hidden>
+ <div class="hwrap">
+  <div class="hhead"><span class="hlogo" aria-hidden="true"><i style="background:var(--c1)"></i><i style="background:var(--c2)"></i><i style="background:var(--c3)"></i></span><h1>Multicam mobile</h1></div>
+  <div class="tabs" role="tablist"><button role="tab" data-tab="new" aria-selected="true">Novo projeto</button><button role="tab" data-tab="list" aria-selected="false">Projetos</button></div>
+  <section id="tabNew">
+   <label for="hName">Nome do projeto</label><input id="hName" placeholder="Ex.: IF_T01_EP022" autocomplete="off">
+   <label>Estilo de edição</label>
+   <div class="cats"><button class="cat" data-cat="podcast" aria-pressed="false"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="17" y="6" width="14" height="24" rx="7" fill="currentColor"/><path d="M11 22a13 13 0 0 0 26 0M24 35v7M16 42h16" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/></svg><b>Podcast</b><small>2 a 4 câmeras e um microfone por pessoa. Corta para quem fala.</small></button><button class="cat" data-cat="youtube" aria-pressed="false"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="5" y="11" width="38" height="26" rx="7" fill="currentColor"/><path d="M21 18v12l10-6z" fill="var(--panel)"/></svg><b>YouTube</b><small>Apresentador falando para a câmera, 1 ou 2 pessoas. Alterna as câmeras nas pausas.</small></button><button class="cat" data-cat="corporativo" aria-pressed="false"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="7" y="8" width="34" height="20" rx="3" fill="none" stroke="currentColor" stroke-width="3.2"/><path d="M24 28v6M14 42l10-8 10 8" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M13 22l7-6 5 4 9-8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><b>Corporativo</b><small>Palestras e painéis com várias câmeras. Aftermovie com música: em breve.</small></button><button class="cat" data-cat="eventos" aria-pressed="false"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="18" cy="28" r="10" fill="none" stroke="currentColor" stroke-width="3.2"/><circle cx="30" cy="28" r="10" fill="none" stroke="currentColor" stroke-width="3.2"/><path d="M24 6l2.2 4.6 5 .7-3.6 3.5.9 5L24 17.4 19.5 19.8l.9-5-3.6-3.5 5-.7z" fill="currentColor"/></svg><b>Eventos</b><small>Cerimônias com lapela: casamento, formatura. Filme com música: em breve.</small></button></div>
+   <div id="hPod" class="hsub" hidden><label for="hTpl">Modelo do podcast</label><select id="hTpl"><option value="if">Intrigas e Fofocas</option><option value="cp">Capital Político</option><option value="">Nenhum (só o corte)</option></select></div>
+   <button class="pri hbig" id="hCreate" disabled>Escolha um estilo</button>
+  </section>
+  <section id="tabList" hidden><div id="hCont"></div><div id="hList"></div></section>
+ </div>
+</div>
 <div class="wrap">
  <div class="top"><h1>Multicam mobile</h1><span class="note" id="demoNote">Dados de exemplo — carregue os áudios do episódio para começar.</span>
-  <div class="proj"><span class="note" id="saveState"></span><button id="saveBtn">Salvar projeto</button><button id="newBtn">Novo projeto</button></div></div>
+  <div class="proj"><span class="note" id="saveState"></span><span id="projName" class="note" style="font-weight:600;color:var(--ink)"></span><button id="saveBtn">Salvar projeto</button><button id="homeBtn">Projetos</button></div></div>
 
  <div class="deck">
   <div class="card">
@@ -160,7 +193,10 @@ details{margin-top:10px;border-top:1px solid var(--line);padding-top:6px}summary
   <div class="card">
    <h2>3 · Regras do corte</h2>
    <label>Estilo do podcast</label>
-   <div class="pace sty" role="group" aria-label="Estilo" style="grid-template-columns:repeat(5,minmax(0,1fr))">
+   <div class="pace sty" role="group" aria-label="Estilo" style="grid-template-columns:repeat(4,minmax(0,1fr))">
+    <button data-s="youtube"><b>YouTube</b><small>alterna nas pausas</small></button>
+    <button data-s="palestra"><b>Palestra</b><small>painel, mesa</small></button>
+    <button data-s="cerimonia"><b>Cerimônia</b><small>casamento</small></button>
     <button data-s="proprio"><b>Próprio</b><small>padrão</small></button>
     <button data-s="cp"><b>CP</b><small>Capital Político</small></button>
     <button data-s="if"><b>IF</b><small>Intrigas e Fofocas</small></button>
@@ -469,19 +505,20 @@ function getAct(thr){
 // maxShot = dinamismo (plano aberto numa pausa quando a mesma pessoa fala por muito tempo).
 // Do estilo: openCam (câmera da abertura; 0 = quem fala primeiro), reactWide (reações curtas vão para o aberto),
 // noWideOpen (sem aberto na fala de abertura), endWide (últimos N s no aberto).
-function cutWith(want,{minShot,hold,maxShot,t0,t1,openCam=0,reactWide=false,noWideOpen=false,endWide=0}){
+// alt: em vez de voltar ao aberto, alterna entre as câmeras de altCams na mesma pessoa (apresentador falando sozinho)
+function cutWith(want,{minShot,hold,maxShot,t0,t1,openCam=0,reactWide=false,noWideOpen=false,endWide=0,alt=false,altCams=[1,2]}){
   const i0=Math.floor(t0/HOP),i1=Math.floor(t1/HOP);
   let first=1;for(let i=i0;i<i1;i++)if(want[i]){first=want[i];break}
   if(openCam)first=openCam;
-  const out=[{t:t0,cam:first}];let cur=first,shotStart=t0,pend=0,pendT=0,back=null,react=null,nb=0,opened=!noWideOpen;
-  const cut=(t,c)=>{if(c!==1&&cur!==1&&c!==cur)opened=true;out.push({t,cam:c});cur=c;shotStart=t;pend=0};
+  const out=[{t:t0,cam:first}];let cur=first,shotStart=t0,pend=0,pendT=0,back=null,react=null,nb=0,opened=!noWideOpen,alias=null;
+  const cut=(t,c,keep)=>{if(c!==1&&cur!==1&&c!==cur)opened=true;out.push({t,cam:c});cur=c;shotStart=t;pend=0;if(!keep)alias=null};
   // olha à frente: se outra pessoa fala nos próximos 6 s, a troca já dá o dinamismo
-  const changeSoon=i=>{if(i1-i<60)return true;for(let j=i+1;j<Math.min(i1,i+60);j++)if(want[j]&&want[j]!==1&&want[j]!==cur)return true;return false};
+  const changeSoon=i=>{if(i1-i<60)return true;for(let j=i+1;j<Math.min(i1,i+60);j++)if(want[j]&&want[j]!==1&&want[j]!==cur&&want[j]!==alias)return true;return false};
   // duração da fala de d a partir de k (tolera pausas de 1,5 s) e quem fala depois
   const runOf=(k,d)=>{let last=k,gap=0,j=k;for(;j<i1;j++){const w=want[j];if(w===d){last=j;gap=0}else if(w===0||w===1){if(++gap>15)break}else break}
     let nx=0;for(let q=last+1;q<Math.min(i1,last+40);q++)if(want[q]&&want[q]!==1&&want[q]!==d){nx=want[q];break}return {len:(last-k+1)*HOP,end:(last+1)*HOP,next:nx}};
   for(let i=i0;i<i1;i++){
-    const t=i*HOP, w=want[i], d=w||cur;
+    const t=i*HOP, w=want[i];let d=w||cur;if(alias&&w===alias)d=cur;   // mesma pessoa numa câmera alternativa
     if(react){                                        // reação curta mostrada no aberto
       if(w===react.back){if(t>=react.until){const c=react.back;react=null;cut(Math.max(shotStart+minShot,t-HOP),c)}continue}
       if(w===0||w===1||(w===react.cam&&t<react.until+1.5))continue;
@@ -505,7 +542,10 @@ function cutWith(want,{minShot,hold,maxShot,t0,t1,openCam=0,reactWide=false,noWi
         }
       }
     }else pend=0;
-    if(opened&&maxShot>0&&cur!==1&&t-shotStart>maxShot&&(w===0||t-shotStart>maxShot+8)&&!changeSoon(i)){
+    if(alt&&opened&&maxShot>0&&t-shotStart>maxShot&&(w===0||t-shotStart>maxShot+8)&&!changeSoon(i)){
+      const who=alias||cur,opts=altCams.filter(c=>c!==cur);
+      if(opts.length){const nx=opts[nb++%opts.length];cut(t,nx,true);alias=nx===who?null:who}
+    }else if(!alt&&opened&&maxShot>0&&cur!==1&&t-shotStart>maxShot&&(w===0||t-shotStart>maxShot+8)&&!changeSoon(i)){
       const dur=3+(nb++%3);
       back={cam:cur,min:t+dur,max:t+dur+3};cut(t,1);
     }
@@ -516,6 +556,12 @@ function cutWith(want,{minShot,hold,maxShot,t0,t1,openCam=0,reactWide=false,noWi
 }
 // estilos aprendidos das skills de cada podcast (só o que depende do áudio e das câmeras)
 const STYLES={
+  youtube:{n:'YouTube',pace:'mid',dyn:12,open:'',react:false,noWideOpen:false,endWide:0,alt:true,
+    note:'YouTube: com o apresentador falando sozinho, alterna as câmeras nas pausas a cada ~12 s (planos de 9–15 s, como na Facilite). Com duas pessoas, segue quem fala.'},
+  palestra:{n:'Palestra',pace:'slow',dyn:20,open:'',react:true,noWideOpen:false,endWide:0,
+    note:'Palestra ou painel: close de quem fala, plano aberto nas reações da mesa e a cada ~20 s de fala.'},
+  cerimonia:{n:'Cerimônia',pace:'slow',dyn:15,open:'',react:true,noWideOpen:false,endWide:5,
+    note:'Cerimônia (casamento, formatura): close de quem fala, aberto com frequência e nos 5 s finais.'},
   proprio:{n:'Próprio',pace:'mid',dyn:25,open:'',react:true,noWideOpen:false,endWide:0,
     note:'Segue quem fala. Aberto nas falas cruzadas, nas reações curtas e quando alguém fala por muito tempo.'},
   cp:{n:'CP',pace:'mid',dyn:25,open:'',react:false,noWideOpen:false,endWide:0,
@@ -529,7 +575,8 @@ const STYLES={
 };
 let style='proprio';try{style=localStorage.getItem('cpmcStyle')||'proprio';if(!STYLES[style])style='proprio'}catch(e){}
 const roleCam=r=>{const t=tracks.find(x=>r.includes(x.role)&&x.cam);return t?t.cam:0};
-function styleOpts(){const S=STYLES[style];return {openCam:S.open==='host'?roleCam(['h']):S.open==='guest'?roleCam(['g1','g2']):0,reactWide:S.react,noWideOpen:S.noWideOpen,endWide:S.endWide}}
+function altCamList(){const s=new Set([1]);CAMS.forEach(c=>{if(vfiles[c]||(vnames[c]&&vnames[c]!=='C0001.MP4'))s.add(c)});tracks.forEach(t=>t.cam&&s.add(t.cam));const l=[...s].sort();return l.length>1?l:[1,2]}
+function styleOpts(){const S=STYLES[style];return {openCam:S.open==='host'?roleCam(['h']):S.open==='guest'?roleCam(['g1','g2']):0,reactWide:S.react,noWideOpen:S.noWideOpen,endWide:S.endWide,alt:!!S.alt,altCams:altCamList()}}
 const median=c=>{const d=[];for(let i=0;i<c.length-1;i++)if(c[i].cam)d.push(c[i+1].t-c[i].t);d.sort((a,b)=>a-b);return d.length?d[Math.floor(d.length/2)]:0};
 const range=()=>{const t0=Math.max(0,parseT(String($('tIn').value).replace(',','.'))||0),te=parseT(String($('tOut').value).replace(',','.'));return {t0:Math.min(t0,dur),t1:Math.max(t0+1,Math.min(te==null||te<=0?dur:te,dur))}};
 function commit(nc,note){if(cuts.length)undo.push(JSON.stringify(cuts));cuts=nc;render();dirty=true;if(note)$('paceMsg').textContent=note}
@@ -742,24 +789,40 @@ $('copy').onclick=async()=>{if(demo)return msg('Carregue os áudios do episódio
 // ---------- projeto salvo (volta de onde parou) ----------
 // Guarda a análise (níveis), o corte e os ajustes no aparelho. Os arquivos de mídia não são copiados:
 // ao reabrir, é só escolher os mesmos arquivos de novo para ouvir, assistir ou sincronizar.
-const DBN='multicam-mobile',ST='proj';let dirty=false,lut=false;
-const idb=()=>new Promise((ok,no)=>{try{const r=indexedDB.open(DBN,1);r.onupgradeneeded=()=>r.result.createObjectStore(ST);r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}catch(e){no(e)}});
-const idbDo=async(mode,fn)=>{const db=await idb();return new Promise((ok,no)=>{const tx=db.transaction(ST,mode),rq=fn(tx.objectStore(ST));tx.oncomplete=()=>ok(rq&&rq.result);tx.onerror=()=>no(tx.error)})};
+const DBN='multicam-mobile',ST='proj',IX='index';let dirty=false,lut=false;
+const idb=()=>new Promise((ok,no)=>{try{const r=indexedDB.open(DBN,2);r.onupgradeneeded=()=>{const d=r.result;if(!d.objectStoreNames.contains(ST))d.createObjectStore(ST);if(!d.objectStoreNames.contains(IX))d.createObjectStore(IX)};r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}catch(e){no(e)}});
+const idbDo=async(mode,fn,store=ST)=>{const db=await idb();return new Promise((ok,no)=>{const tx=db.transaction(store,mode),rq=fn(tx.objectStore(store));tx.oncomplete=()=>ok(rq&&rq.result);tx.onerror=()=>no(tx.error)})};
+// projeto aberto: id guardado no aparelho; a lista (nome, estilo, data) fica no índice
+let curId=null,curMeta=null;try{curId=localStorage.getItem('mmCurrent')}catch(e){}
+const setCur=id=>{curId=id;try{id?localStorage.setItem('mmCurrent',id):localStorage.removeItem('mmCurrent')}catch(e){}};
+const newId=()=>'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+async function listProjects(){try{const all=await idbDo('readonly',o=>o.getAll(),IX);return (all||[]).sort((a,b)=>b.updatedAt-a.updatedAt)}catch(e){return []}}
+async function migrateOld(){ // projeto único das versões anteriores → vira o primeiro da lista
+  try{const old=await idbDo('readonly',o=>o.get('atual'));if(!old)return;const id=newId();
+    await idbDo('readwrite',o=>o.put(old,id));await idbDo('readwrite',o=>o.put({id,name:'Projeto anterior',cat:'podcast',updatedAt:old.savedAt||Date.now(),dur:(old.tracks&&old.tracks[0]?old.tracks[0].lv.length*HOP:0),nTracks:(old.tracks||[]).length},id),IX);
+    await idbDo('readwrite',o=>o.delete('atual'));if(!curId)setCur(id)}catch(e){}
+}
 const FIELDS=['o1','o2','o3','o4','tIn','tOut','minShot','hold','thr','maxShot','base'];
 function snapshot(){
   return {v:1,savedAt:Date.now(),
     tracks:tracks.map(t=>({name:t.name,src:t.src||t.name,role:t.role,cam:t.cam,gain:t.gain,off:t.off,mute:!!t.mute,sel:t.sel??-1,kind:t.kind,ch:t.ch,lv:t.lv,fine:t.fine||null,h:t.h||null})),
     cuts,fields:Object.fromEntries(FIELDS.map(k=>[k,$(k).value])),split:$('splitLR').checked,
-    style,pace,vnames:{...vnames},lut,pos:now(),lts,nativeUris,tpl:$('tpl').value,rLut:$('rLut').checked,rRes:$('rRes').value};
+    style,pace,vnames:{...vnames},lut,pos:now(),lts,nativeUris,tpl:$('tpl').value,rLut:$('rLut').checked,rRes:$('rRes').value,
+    name:curMeta&&curMeta.name,cat:curMeta&&curMeta.cat};
 }
 const hhmm=d=>new Date(d).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
 async function saveProject(manual){
   if(demo||!tracks.length){if(manual)msg('Carregue os áudios antes de salvar.');return}
-  try{const s=snapshot();await idbDo('readwrite',o=>o.put(s,'atual'));dirty=false;$('saveState').textContent='Salvo às '+hhmm(s.savedAt);if(manual)msg('Projeto salvo neste aparelho.')}
+  try{if(!curId){setCur(newId());curMeta={id:curId,name:'Projeto sem nome',cat:'podcast'}}
+    const s=snapshot();await idbDo('readwrite',o=>o.put(s,curId));
+    curMeta={...(curMeta||{}),id:curId,updatedAt:s.savedAt,dur,nTracks:tracks.length,style,tpl:s.tpl};await idbDo('readwrite',o=>o.put(curMeta,curId),IX);dirty=false;$('saveState').textContent='Salvo às '+hhmm(s.savedAt);if(manual)msg('Projeto salvo neste aparelho.')}
   catch(e){$('saveState').textContent='Não foi possível salvar aqui';if(manual)msg('Este navegador não deixou salvar o projeto.')}
 }
 async function restoreProject(){
-  let s=null;try{s=await idbDo('readonly',o=>o.get('atual'))}catch(e){return}
+  await migrateOld();if(!curId)return;
+  let s=null;try{s=await idbDo('readonly',o=>o.get(curId));curMeta=await idbDo('readonly',o=>o.get(curId),IX)}catch(e){return}
+  if(curMeta){$('projName').textContent=curMeta.name;document.title=curMeta.name+' · Multicam mobile'}
+  if(s&&s.preset&&(!s.tracks||!s.tracks.length)){applyPreset(s.preset);return}   // projeto novo: só o estilo
   if(!s||!s.tracks||!s.tracks.length)return;
   tracks=s.tracks.map(t=>({...t,file:null}));demo=false;$('demoNote').textContent='';
   dur=tracks[0].lv.length*HOP;
@@ -773,6 +836,24 @@ async function restoreProject(){
   setLut(!!s.lut);cuts=s.cuts||[];undo=[];buildAudio();trackList();vt=s.pos||0;render();
   $('saveState').textContent='Salvo às '+hhmm(s.savedAt);
   msg(`Projeto restaurado (salvo às ${hhmm(s.savedAt)}). O corte e os ajustes estão aqui. Para ouvir, assistir ou sincronizar, escolha os mesmos arquivos de novo.`);
+}
+// categorias da tela inicial → estilo de corte, modelo e ritmo já prontos
+const CATS={
+  podcast:{n:'Podcast',d:'2 a 4 câmeras e um microfone por pessoa. Corta para quem fala.',style:'proprio',tpl:'if'},
+  youtube:{n:'YouTube',d:'Apresentador falando para a câmera (1 ou 2 pessoas). Alterna as câmeras nas pausas.',style:'youtube',tpl:''},
+  corporativo:{n:'Corporativo',d:'Palestras e painéis com várias câmeras. Aftermovie com corte na música: em breve.',style:'palestra',tpl:''},
+  eventos:{n:'Eventos',d:'Cerimônias com lapela (casamento, formatura). Filme com música: em breve.',style:'cerimonia',tpl:''},
+};
+function applyPreset(pr){
+  // tela vazia, pronta para receber os arquivos
+  tracks=[];cuts=[];undo=[];dur=0;demo=true;buildAudio();trackList();
+  $('demoNote').textContent='Projeto novo: comece adicionando os áudios dos microfones (passo 1) e os vídeos das câmeras (passo 2).';
+  if(pr.tpl!=null){$('tpl').value=pr.tpl;tplChanged(false)}
+  const st=pr.tpl&&TPL[pr.tpl]?TPL[pr.tpl].style:pr.style;
+  if(STYLES[st])setStyle(st,true);setDyn(STYLES[st]?STYLES[st].dyn:25,true);pace=STYLES[st]?STYLES[st].pace:'mid';
+  try{localStorage.setItem('cpmcPace',pace)}catch(e){}
+  document.querySelectorAll('.pace button[data-p]').forEach(b=>b.classList.toggle('sel',b.dataset.p===pace));
+  render();msg('Estilo '+(STYLES[st]?STYLES[st].n:'')+' pronto. Adicione os arquivos.');
 }
 // reconecta um arquivo escolhido de novo à faixa salva com o mesmo nome
 async function reattach(f){
@@ -824,9 +905,7 @@ function setLut(on){lut=on;$('mon').classList.toggle('lut',on);$('lutBtn').setAt
 $('lutBtn').onclick=()=>{setLut(!lut);dirty=true};
 try{setLut(!!localStorage.getItem('cpmcLut'))}catch(e){}
 $('saveBtn').onclick=()=>saveProject(true);
-$('newBtn').onclick=async()=>{
-  if($('newBtn').dataset.confirm!=='1'){$('newBtn').dataset.confirm='1';$('newBtn').textContent='Tocar de novo para apagar';setTimeout(()=>{$('newBtn').dataset.confirm='';$('newBtn').textContent='Novo projeto'},4000);return}
-  try{await idbDo('readwrite',o=>o.delete('atual'))}catch(e){}location.reload()};
+$('homeBtn').onclick=async()=>{await saveProject(false);try{sessionStorage.removeItem('mmOpen')}catch(e){}showHome()};
 document.addEventListener('input',()=>dirty=true,true);document.addEventListener('change',()=>dirty=true,true);
 setInterval(()=>{if(dirty)saveProject(false)},4000);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')saveProject(false)});
@@ -956,6 +1035,45 @@ if(RENDER){
 $('rGo').onclick=()=>doRender(false);$('rTest').onclick=()=>doRender(false,60);$('rAudio').onclick=()=>doRender(true);
 $('rCancel').onclick=async()=>{try{await RENDER.cancel()}catch(e){}rendering=false;$('rCancel').hidden=true;$('rMsg').textContent='Render cancelado.'};
 setInterval(()=>{if(!rendering){inOutTxt();linkTxt()}},2000);ltList();tplChanged(false);
+
+// ---------- tela inicial: novo projeto e projetos salvos ----------
+let hCat=null;
+function setTab(t){document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.tab===t)));$('tabNew').hidden=t!=='new';$('tabList').hidden=t!=='list';if(t==='list')renderList()}
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>setTab(b.dataset.tab));
+document.querySelectorAll('.cat').forEach(b=>b.onclick=()=>{hCat=b.dataset.cat;document.querySelectorAll('.cat').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));
+  $('hPod').hidden=hCat!=='podcast';$('hCreate').disabled=false;$('hCreate').textContent='Criar projeto · '+CATS[hCat].n});
+const dmy=t=>new Date(t).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric'})+' '+hhmm(t);
+async function renderList(){
+  const all=await listProjects(),cur=all.find(p=>p.id===curId);
+  $('hCont').innerHTML=cur?`<div class="hcont"><div><div style="font-size:13px;opacity:.85">Continuar de onde parou</div><b style="font-size:18px">${esc(cur.name)}</b></div><button data-open="${esc(cur.id)}">Abrir</button></div>`:'';
+  $('hList').innerHTML=all.length?all.map(p=>`<div class="hp"><div><b>${esc(p.name)}</b><div class="meta">${esc((CATS[p.cat]||{n:''}).n)}${p.tpl&&TPL[p.tpl]?' · '+esc(TPL[p.tpl].n):''} · ${p.nTracks||0} faixa(s)${p.dur?' · '+fmt(p.dur):''} · ${dmy(p.updatedAt)}</div></div>
+    <button class="pri" data-open="${esc(p.id)}">Abrir</button>
+    <div class="act"><button data-ren="${esc(p.id)}">Renomear</button><button class="del" data-del="${esc(p.id)}">Apagar</button></div></div>`).join(''):'<p class="note">Nenhum projeto salvo ainda. Crie um em "Novo projeto".</p>';
+  document.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>openProject(b.dataset.open));
+  document.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{
+    if(b.dataset.confirm!=='1'){b.dataset.confirm='1';b.textContent='Tocar de novo para apagar';setTimeout(()=>{if(b.isConnected){b.dataset.confirm='';b.textContent='Apagar'}},4000);return}
+    const id=b.dataset.del;try{await idbDo('readwrite',o=>o.delete(id));await idbDo('readwrite',o=>o.delete(id),IX)}catch(e){}if(id===curId)setCur(null);renderList()});
+  document.querySelectorAll('[data-ren]').forEach(b=>b.onclick=()=>{const row=b.closest('.hp'),id=b.dataset.ren,p=all.find(x=>x.id===id);
+    row.querySelector('b').outerHTML=`<input class="renIn" value="${esc(p.name)}" aria-label="Novo nome">`;const inp=row.querySelector('.renIn');inp.focus();inp.select();
+    b.textContent='Salvar nome';b.onclick=async()=>{const nm=inp.value.trim()||p.name;await idbDo('readwrite',o=>o.put({...p,name:nm},id),IX);if(id===curId&&curMeta){curMeta.name=nm;$('projName').textContent=nm}renderList()}});
+}
+function openProject(id){setCur(id);try{sessionStorage.setItem('mmOpen','1')}catch(e){}location.reload()}
+$('hCreate').onclick=async()=>{
+  if(!hCat)return;const C=CATS[hCat],d=new Date(),z=n=>String(n).padStart(2,'0');
+  const name=$('hName').value.trim()||`${C.n} ${z(d.getDate())}/${z(d.getMonth()+1)} ${z(d.getHours())}:${z(d.getMinutes())}`;
+  const preset={style:C.style,tpl:hCat==='podcast'?$('hTpl').value:''},id=newId(),now_=Date.now();
+  try{await idbDo('readwrite',o=>o.put({v:1,preset,name,cat:hCat,savedAt:now_},id));
+    await idbDo('readwrite',o=>o.put({id,name,cat:hCat,tpl:preset.tpl,updatedAt:now_,dur:0,nTracks:0},id),IX)}
+  catch(e){$('hCreate').textContent='Não foi possível criar o projeto aqui';return}
+  openProject(id);
+};
+async function showHome(){
+  $('home').hidden=false;document.body.classList.add('homeOn');
+  const all=await listProjects();setTab(all.length?'list':'new');
+}
+function hideHome(){$('home').hidden=true;document.body.classList.remove('homeOn')}
+let opened_=false;try{opened_=sessionStorage.getItem('mmOpen')==='1'}catch(e){}
+if(!opened_)showHome();
 
 // ---------- exemplo para abrir já em uso ----------
 (function(){dur=1200;const n=dur/HOP,h=new Float32Array(n),g=new Float32Array(n);let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;

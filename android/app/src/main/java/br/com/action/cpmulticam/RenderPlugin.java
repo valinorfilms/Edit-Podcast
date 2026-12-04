@@ -14,6 +14,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.provider.OpenableColumns;
 import android.util.Base64;
+import android.view.WindowManager;
 import androidx.activity.result.ActivityResult;
 import androidx.media3.common.Effect;
 import androidx.media3.common.MediaItem;
@@ -230,6 +231,7 @@ public class RenderPlugin extends Plugin {
         })
         .build();
     transformer.start(composition, outPath);
+    keepScreen(true);
     startPoll();
   }
 
@@ -335,6 +337,17 @@ public class RenderPlugin extends Plugin {
   private void stopPoll() {
     if (poll != null) main.removeCallbacks(poll);
     poll = null;
+    keepScreen(false);
+  }
+
+  /** Mantém a tela acesa durante o render, para o Android não pausar o app. */
+  private void keepScreen(boolean on) {
+    Activity a = getActivity();
+    if (a == null) return;
+    a.runOnUiThread(() -> {
+      if (on) a.getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+      else a.getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+    });
   }
 
   /** Lower thirds: um PNG do tamanho do quadro por letreiro, com fade de entrada e saída. */

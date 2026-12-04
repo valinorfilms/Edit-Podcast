@@ -22,8 +22,8 @@ O GitHub compila o app sozinho a cada envio para o branch `main`, usando o arqui
 - **Projeto salvo:** o app salva sozinho a cada alteração e ao ir para segundo plano. Ao reabrir, o corte e os ajustes voltam; os arquivos de mídia precisam ser escolhidos de novo para ouvir, assistir ou sincronizar.
 - **S-Log3 Cine para Rec. 709:** mostra as câmeras no monitor com o LUT oficial da Sony `1_SGamut3CineSLog3_To_LC-709` (só na visualização; no Premiere o LUT continua sendo aplicado na edição).
 
-## Finalização e render (versão de teste com o Capital Político)
-- **4 · Finalização:** marcar início e fim da conversa no ponto atual, vinheta e Final.MOV do CP, lower thirds (nome e cargo, esquerda ou direita) com prévia no monitor.
+## Finalização e render (modelos Intrigas e Fofocas e Capital Político)
+- **4 · Finalização:** marcar início e fim da conversa no ponto atual, modelo do programa (IF: vinheta com rasgo de papel sobre a conversa e lower thirds Simple Title, nome e depois cargo; CP: vinheta, LT_Minimal com nome e cargo), Final.MOV no fim e prévia dos lower thirds no monitor.
 - **5 · Exportar vídeo:** render no tablet em MP4 1080p 25 Mbps (H.264 + AAC 320), com o LUT da Sony nas câmeras. Opção 4K e exportação só do áudio (M4A). O arquivo vai para `Filmes/Multicam`.
 - Na primeira vez, o app pede os **arquivos originais** (câmeras e áudios) pelo seletor do Android, para ter acesso a eles durante o render.
 - Use o **teste rápido de 1 minuto** antes do episódio inteiro.

@@ -190,9 +190,15 @@ public class RenderPlugin extends Plugin {
     }
 
     Composition.Builder cb = new Composition.Builder(seqs);
+    List<androidx.media3.effect.TextureOverlay> overlays = new ArrayList<>();
     JSONArray ov = job.optJSONArray("overlays");
-    if (!audioOnly && ov != null && ov.length() > 0) {
-      cb.setEffects(new Effects(ImmutableList.of(), ImmutableList.of(new OverlayEffect(ImmutableList.of(new LowerThirds(ov, W, H))))));
+    if (!audioOnly && ov != null && ov.length() > 0) overlays.add(new LowerThirds(ov, W, H));
+    JSONObject tail = job.optJSONObject("tail");
+    if (!audioOnly && tail != null) {
+      overlays.add(new FrameSequence(ctx, tail.getString("dir"), tail.getInt("count"), tail.getDouble("fps"), tail.getLong("startUs"), W, H));
+    }
+    if (!overlays.isEmpty()) {
+      cb.setEffects(new Effects(ImmutableList.of(), ImmutableList.of(new OverlayEffect(ImmutableList.copyOf(overlays)))));
     }
     Composition composition = cb.build();
 
@@ -347,6 +353,40 @@ public class RenderPlugin extends Plugin {
       if (on) a.getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
       else a.getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
     });
+  }
+
+  /** Final da vinheta com transparência (quadros WebP dos assets) por cima do começo da conversa. */
+  private static final class FrameSequence extends BitmapOverlay {
+    private final Context ctx;
+    private final String dir;
+    private final int count, W, H;
+    private final double fps;
+    private final long startUs;
+    private final Bitmap empty;
+    private int cur = -1;
+    private Bitmap curBm;
+
+    FrameSequence(Context ctx, String dir, int count, double fps, long startUs, int W, int H) {
+      this.ctx = ctx; this.dir = dir; this.count = count; this.fps = fps; this.startUs = startUs; this.W = W; this.H = H;
+      empty = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888);
+    }
+
+    @Override
+    public Bitmap getBitmap(long t) {
+      if (t < startUs) return empty;
+      int i = (int) Math.floor((t - startUs) / 1e6 * fps + 1e-6);
+      if (i >= count) return empty;
+      if (i != cur) {
+        try (InputStream in = ctx.getAssets().open(String.format(java.util.Locale.ROOT, "%s/%03d.webp", dir, i))) {
+          Bitmap b = BitmapFactory.decodeStream(in);
+          curBm = (b.getWidth() == W && b.getHeight() == H) ? b : Bitmap.createScaledBitmap(b, W, H, true);
+          cur = i;
+        } catch (Exception e) {
+          return empty;
+        }
+      }
+      return curBm;
+    }
   }
 
   /** Lower thirds: um PNG do tamanho do quadro por letreiro, com fade de entrada e saída. */

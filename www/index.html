@@ -227,9 +227,16 @@ const vids={1:$('v1'),2:$('v2'),3:$('v3'),4:$('v4')}, vnames={1:'C0001.MP4',2:'C
 const fmt=s=>{s=Math.max(0,s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=Math.floor(s%60);return [h,m,x].map(n=>String(n).padStart(2,'0')).join(':')};
 const parseT=v=>{if(!v.trim())return null;const p=v.split(':').map(Number);return p.length>1?p[0]*60+p[1]:p[0]};
 const msg=t=>{$('msg').textContent=t};
-const prog=f=>{$('prog').firstChild.style.width=(f*100)+'%'};
+const prog=f=>{$('prog').firstChild.style.width=(f*100)+'%';BG.update(($('syncRes')&&$('sync').disabled?$('syncRes').textContent:$('msg').textContent),f*100)};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const tick=()=>new Promise(r=>setTimeout(r,0));
+// pausa curta que o navegador não freia com a tela bloqueada (setTimeout é freado em segundo plano)
+const tick=()=>new Promise(r=>{const c=new MessageChannel();c.port1.onmessage=()=>r();c.port2.postMessage(0)});
+// serviço do Android que mantém o app trabalhando com a tela bloqueada (só no app; no navegador não faz nada)
+const BG=(()=>{const C=window.Capacitor,P=C&&C.isNativePlatform&&C.isNativePlatform()&&((C.Plugins&&C.Plugins.Background)||(C.registerPlugin&&C.registerPlugin('Background')));
+  let title='',last=0;const ok=x=>x&&x.catch?x.catch(()=>{}):x;
+  return {begin:(k,t)=>{title=t;return P?ok(P.begin({key:k,title:t,text:'',progress:-1})):0},
+    update:(text,p)=>{if(!P||!title)return;const n=Date.now();if(n-last<1000)return;last=n;ok(P.update({title,text:text||'',progress:p==null?-1:Math.round(p)}))},
+    end:k=>{title='';return P?ok(P.end({key:k})):0}}})();
 const sgn=x=>(x>=0?'+':'−')+Math.abs(x).toFixed(2).replace('.',',');
 
 // lembra configurações neste navegador
@@ -376,7 +383,7 @@ async function videoEnv(file,maxSec,onp,split){
   let k=0;
   for(let i=0;i<nC&&frames<stop;i++){const n=spc(i);let o=off(i),tot=0;for(let j=0;j<n;j++)tot+=size(k+j);const p0=await get(o,tot);let p=p0;
     for(let j=0;j<n;j++,k++){const s=size(k);dec.decode(new EncodedAudioChunk({type:'key',timestamp:Math.round(frames/sr*1e6),data:cache.u.subarray(p,p+s)}));p+=s;frames+=1024}
-    if(dec.decodeQueueSize>64)await new Promise(r=>setTimeout(r,5));if(i%100===0){onp&&onp(frames/stop);await tick()}}
+    while(dec.decodeQueueSize>64)await tick();if(i%100===0){onp&&onp(frames/stop);await tick()}}
   await dec.flush();dec.close();
   return out();
 }
@@ -403,7 +410,7 @@ const conf=r=>r.score>.3&&r.margin>.08?'alta':r.score>.15?'média':'baixa — co
 
 async function syncAll(){
   if(demo||!tracks.length)return $('syncRes').textContent='Carregue os áudios do episódio primeiro.';
-  const out=[];$('sync').disabled=true;
+  const out=[];$('sync').disabled=true;BG.begin('sync','Sincronizando câmeras e áudios');
   try{
     // 1) microfones entre si (faixa 1 é a referência)
     const r0=tracks[0];
@@ -435,7 +442,7 @@ async function syncAll(){
     trackList();recut();syncVideo(true);
     $('syncRes').innerHTML=out.map(esc).join('<br>');
   }catch(e){$('syncRes').textContent='Erro na sincronização: '+e.message}
-  prog(1);$('sync').disabled=false;
+  prog(1);$('sync').disabled=false;BG.end('sync');
 }
 $('sync').onclick=syncAll;
 
@@ -672,6 +679,7 @@ $('wavIn').onchange=async e=>{
   for(const f of files){if(!demo&&await reattach(f))re++;else fresh.push(f)}
   if(re&&!fresh.length){e.target.value='';buildAudio();trackList();render();return msg(re+' arquivo(s) reconectado(s) ao projeto.')}
   files.length=0;files.push(...fresh);
+  BG.begin('analise','Analisando os áudios');
   try{
     const split=$('splitLR').checked;
     for(const [i,f] of files.entries()){msg('Analisando '+f.name+'…');const rs=await loadAudio(f,p=>prog((i+p)/files.length),split);
@@ -681,6 +689,7 @@ $('wavIn').onchange=async e=>{
     msg(`${tracks.length} faixa(s), ${fmt(dur)}. Confira quem fala em cada uma e toque em "Sincronizar automaticamente".`);
     undo=[];cuts=[];trackList();setPace((()=>{try{return localStorage.getItem('cpmcPace')}catch(e){}})()||'mid');
   }catch(err){msg('Erro: '+err.message)}
+  finally{BG.end('analise')}
 };
 document.querySelectorAll('.vin').forEach(inp=>inp.onchange=()=>{const f=inp.files[0],c=inp.dataset.cam;if(!f)return;
   vfiles[c]=f;dirty=true;if(vids[c].src)URL.revokeObjectURL(vids[c].src);vids[c].src=URL.createObjectURL(f);vnames[c]=f.name;$('fn'+c).textContent=f.name;
@@ -927,6 +936,7 @@ async function doRender(audioOnly,testSec){
   if(!RENDER)return $('rMsg').textContent='O render funciona no app Android.';
   if(demo||!tracks.length)return $('rMsg').textContent='Carregue o episódio antes de renderizar.';
   if(rendering)return;
+  // o render roda num serviço nativo: continua com a tela bloqueada e mostra o progresso na notificação
   let miss=neededFiles(audioOnly).filter(x=>!nativeUris[x]);
   if(miss.length){$('rMsg').textContent='Escolha os arquivos originais: '+miss.join(', ');await linkFiles();miss=neededFiles(audioOnly).filter(x=>!nativeUris[x]);
     if(miss.length)return $('rMsg').textContent='Ainda faltam: '+miss.join(', ')+'. Toque em "Vincular arquivos originais".'}

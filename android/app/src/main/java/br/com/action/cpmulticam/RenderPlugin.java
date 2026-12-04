@@ -14,7 +14,6 @@ import android.os.Handler;
 import android.os.Looper;
 import android.provider.OpenableColumns;
 import android.util.Base64;
-import android.view.WindowManager;
 import androidx.activity.result.ActivityResult;
 import androidx.media3.common.Effect;
 import androidx.media3.common.MediaItem;
@@ -68,6 +67,7 @@ public class RenderPlugin extends Plugin {
   private final Handler main = new Handler(Looper.getMainLooper());
   private Runnable poll;
   private String outPath;
+  private String renderName = "";
 
   // ---------- escolher os arquivos originais (guarda a permissão para sempre) ----------
   @PluginMethod
@@ -222,7 +222,7 @@ public class RenderPlugin extends Plugin {
             JSObject o = new JSObject();
             o.put("path", outPath);
             o.put("sizeBytes", new File(outPath).length());
-            notifyListeners("done", o);
+            notifyListeners("done", o, true);
           }
 
           @Override
@@ -231,12 +231,13 @@ public class RenderPlugin extends Plugin {
             transformer = null;
             JSObject o = new JSObject();
             o.put("message", e.getMessage() + (e.getCause() != null ? " — " + e.getCause().getMessage() : "") + " [" + e.getErrorCodeName() + "]");
-            notifyListeners("error", o);
+            notifyListeners("error", o, true);
           }
         })
         .build();
     transformer.start(composition, outPath);
-    keepScreen(true);
+    renderName = name;
+    WorkService.begin(ctx, "render", "Renderizando vídeo", name, 0);
     startPoll();
   }
 
@@ -331,8 +332,10 @@ public class RenderPlugin extends Plugin {
         if (transformer == null) return;
         int st = transformer.getProgress(ph);
         JSObject o = new JSObject();
-        o.put("progress", st == Transformer.PROGRESS_STATE_AVAILABLE ? ph.progress : -1);
-        notifyListeners("progress", o);
+        int pr = st == Transformer.PROGRESS_STATE_AVAILABLE ? ph.progress : -1;
+        o.put("progress", pr);
+        notifyListeners("progress", o, true);
+        WorkService.update(getContext(), "Renderizando vídeo" + (pr >= 0 ? " · " + pr + "%" : ""), renderName, pr);
         main.postDelayed(this, 700);
       }
     };
@@ -342,18 +345,9 @@ public class RenderPlugin extends Plugin {
   private void stopPoll() {
     if (poll != null) main.removeCallbacks(poll);
     poll = null;
-    keepScreen(false);
+    WorkService.end(getContext(), "render");
   }
 
-  /** Mantém a tela acesa durante o render, para o Android não pausar o app. */
-  private void keepScreen(boolean on) {
-    Activity a = getActivity();
-    if (a == null) return;
-    a.runOnUiThread(() -> {
-      if (on) a.getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-      else a.getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-    });
-  }
 
   /** Final da vinheta com transparência (quadros WebP dos assets) por cima do começo da conversa. */
   private static final class FrameSequence extends BitmapOverlay {

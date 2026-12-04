@@ -27,6 +27,7 @@ O GitHub compila o app sozinho a cada envio para o branch `main`, usando o arqui
 - **5 · Exportar vídeo:** render no tablet em MP4 1080p 25 Mbps (H.264 + AAC 320), com o LUT da Sony nas câmeras. Opção 4K e exportação só do áudio (M4A). O arquivo vai para `Filmes/Multicam`.
 - Na primeira vez, o app pede os **arquivos originais** (câmeras e áudios) pelo seletor do Android, para ter acesso a eles durante o render.
 - Use o **teste rápido de 1 minuto** antes do episódio inteiro.
+- **Tela bloqueada:** análise, sincronização e render continuam com a tela bloqueada (serviço em primeiro plano com notificação de progresso). Em tablets Samsung, deixe o app em Configurações › Bateria › "Sem restrições".
 
 ## Mudar o app
 O app inteiro está em `www/index.html`. Depois de alterar, envie para o GitHub e um APK novo é gerado.

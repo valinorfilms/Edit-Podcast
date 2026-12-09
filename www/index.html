@@ -113,6 +113,7 @@ body.homeOn{overflow:hidden}
 .pickrow{display:flex;gap:8px;align-items:center}.pickrow .pick{flex:1}.pickrow .clr{min-height:56px;color:var(--tally);border-color:var(--tally)}
 .adjbox{margin-top:8px;padding:12px;border:2px dashed var(--c3);border-radius:10px}
 .gn2{display:grid;grid-template-columns:auto minmax(0,1fr) 56px;gap:8px;align-items:center;margin:8px 0}.gn2 input{min-height:44px;padding:0;accent-color:var(--tally)}.gn2 output{text-align:right;font-weight:600}
+.row3{display:grid;grid-template-columns:minmax(0,1fr) 64px 72px;gap:8px}.row3 input[type=color]{padding:4px;min-height:44px}
 @media(max-width:760px){.deck{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -124,10 +125,10 @@ body.homeOn{overflow:hidden}
   <div class="hhead"><span class="hlogo" aria-hidden="true"><i style="background:var(--c1)"></i><i style="background:var(--c2)"></i><i style="background:var(--c3)"></i></span><h1>Multicam mobile</h1></div>
   <div class="tabs" role="tablist"><button role="tab" data-tab="new" aria-selected="true">Novo projeto</button><button role="tab" data-tab="list" aria-selected="false">Projetos</button></div>
   <section id="tabNew">
-   <label for="hName">Nome do projeto</label><input id="hName" placeholder="Ex.: IF_T01_EP022" autocomplete="off">
+   <label for="hName">Nome do projeto</label><input id="hName" placeholder="Ex.: Episódio 22" autocomplete="off">
    <label>Estilo de edição</label>
-   <div class="cats"><button class="cat" data-cat="podcast" aria-pressed="false"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="17" y="6" width="14" height="24" rx="7" fill="currentColor"/><path d="M11 22a13 13 0 0 0 26 0M24 35v7M16 42h16" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/></svg><b>Podcast</b><small>2 a 4 câmeras e um microfone por pessoa. Corta para quem fala.</small></button><button class="cat" data-cat="youtube" aria-pressed="false"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="5" y="11" width="38" height="26" rx="7" fill="currentColor"/><path d="M21 18v12l10-6z" fill="var(--panel)"/></svg><b>YouTube</b><small>Apresentador falando para a câmera, 1 ou 2 pessoas. Alterna as câmeras nas pausas.</small></button><button class="cat" data-cat="corporativo" aria-pressed="false"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="7" y="8" width="34" height="20" rx="3" fill="none" stroke="currentColor" stroke-width="3.2"/><path d="M24 28v6M14 42l10-8 10 8" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M13 22l7-6 5 4 9-8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><b>Corporativo</b><small>Palestras e painéis com várias câmeras. Aftermovie com música: em breve.</small></button><button class="cat" data-cat="eventos" aria-pressed="false"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="18" cy="28" r="10" fill="none" stroke="currentColor" stroke-width="3.2"/><circle cx="30" cy="28" r="10" fill="none" stroke="currentColor" stroke-width="3.2"/><path d="M24 6l2.2 4.6 5 .7-3.6 3.5.9 5L24 17.4 19.5 19.8l.9-5-3.6-3.5 5-.7z" fill="currentColor"/></svg><b>Eventos</b><small>Cerimônias com lapela: casamento, formatura. Filme com música: em breve.</small></button></div>
-   <div id="hPod" class="hsub" hidden><label for="hTpl">Modelo do podcast</label><select id="hTpl"><option value="if">Intrigas e Fofocas</option><option value="cp">Capital Político</option><option value="">Nenhum (só o corte)</option></select></div>
+   <div class="cats"><button class="cat" data-cat="podcast" aria-pressed="false"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="17" y="6" width="14" height="24" rx="7" fill="currentColor"/><path d="M11 22a13 13 0 0 0 26 0M24 35v7M16 42h16" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/></svg><b>Podcast</b><small>2 a 4 câmeras e um microfone por pessoa. Corta para quem fala.</small></button><button class="cat" data-cat="youtube" aria-pressed="false"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="5" y="11" width="38" height="26" rx="7" fill="currentColor"/><path d="M21 18v12l10-6z" fill="var(--panel)"/></svg><b>YouTube</b><small>Apresentador falando para a câmera, 1 ou 2 pessoas. Alterna as câmeras nas pausas.</small></button><button class="cat" data-cat="corporativo" aria-pressed="false"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="7" y="8" width="34" height="20" rx="3" fill="none" stroke="currentColor" stroke-width="3.2"/><path d="M24 28v6M14 42l10-8 10 8" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M13 22l7-6 5 4 9-8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><b>Corporativo</b><small>Palestras e painéis com várias câmeras.</small></button><button class="cat" data-cat="eventos" aria-pressed="false"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="18" cy="28" r="10" fill="none" stroke="currentColor" stroke-width="3.2"/><circle cx="30" cy="28" r="10" fill="none" stroke="currentColor" stroke-width="3.2"/><path d="M24 6l2.2 4.6 5 .7-3.6 3.5.9 5L24 17.4 19.5 19.8l.9-5-3.6-3.5 5-.7z" fill="currentColor"/></svg><b>Eventos</b><small>Cerimônias com lapela: casamento, formatura.</small></button><button class="cat" data-cat="proprio" aria-pressed="false"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M10 14h18M34 14h4M10 24h6M22 24h16M10 34h22M38 34h0" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/><circle cx="31" cy="14" r="4" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="19" cy="24" r="4" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="35" cy="34" r="4" fill="none" stroke="currentColor" stroke-width="3"/></svg><b>Próprio</b><small>Começa com a sua última configuração de corte.</small></button></div>
+   <div id="hPod" class="hsub" hidden><label for="hTpl">Velocidade de corte</label><select id="hTpl"><option value="fast">Rápido · corta em falas de 0,4 s</option><option value="mid" selected>Médio · falas a partir de 1 s</option><option value="slow">Lento · ignora falas curtas</option></select></div>
    <button class="pri hbig" id="hCreate" disabled>Escolha um estilo</button>
   </section>
   <section id="tabList" hidden><div id="hCont"></div><div id="hList"></div></section>
@@ -142,7 +143,7 @@ body.homeOn{overflow:hidden}
    <div class="mon" id="mon">
     <video id="v1" playsinline muted preload="auto"></video><video id="v2" playsinline muted preload="auto"></video><video id="v3" playsinline muted preload="auto"></video><video id="v4" playsinline muted preload="auto"></video>
     <svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="slog3" color-interpolation-filters="sRGB"><feComponentTransfer><feFuncR type="table" tableValues="0.0 0.0 0.0158 0.034 0.0526 0.0792 0.1104 0.1431 0.1783 0.2163 0.2578 0.3033 0.3534 0.4087 0.4699 0.5378 0.613 0.6966 0.7895 0.8906 0.9562 0.9859 0.9966 0.9995 0.9999 1.0 1.0 1.0 1.0 1.0 1.0 1.0 1.0"/><feFuncG type="table" tableValues="0.0 0.0 0.0158 0.034 0.0526 0.0792 0.1104 0.1431 0.1783 0.2163 0.2578 0.3033 0.3534 0.4087 0.4699 0.5378 0.613 0.6966 0.7895 0.8906 0.9562 0.9859 0.9966 0.9995 0.9999 1.0 1.0 1.0 1.0 1.0 1.0 1.0 1.0"/><feFuncB type="table" tableValues="0.0 0.0 0.0158 0.034 0.0526 0.0792 0.1104 0.1431 0.1783 0.2163 0.2578 0.3033 0.3534 0.4087 0.4699 0.5378 0.613 0.6966 0.7895 0.8906 0.9562 0.9859 0.9966 0.9995 0.9999 1.0 1.0 1.0 1.0 1.0 1.0 1.0 1.0"/></feComponentTransfer><feColorMatrix type="saturate" values="1.3"/></filter></svg>
-    <canvas id="lutCv" aria-hidden="true"></canvas><canvas id="ltPrev" width="1920" height="1080" aria-hidden="true"></canvas><video id="vtpl" playsinline preload="auto"></video><canvas id="tailCv" width="1920" height="1080" aria-hidden="true"></canvas>
+    <canvas id="lutCv" aria-hidden="true"></canvas><canvas id="ltPrev" width="1920" height="1080" aria-hidden="true"></canvas><video id="vtpl" playsinline preload="auto"></video>
     <div class="slate" id="slate">CAM 2</div><div class="tc" id="tc">00:00:00</div>
    </div>
    <div class="cams">
@@ -200,16 +201,12 @@ body.homeOn{overflow:hidden}
   </div>
   <div class="card">
    <h2>3 · Regras do corte</h2>
-   <label>Estilo do podcast</label>
+   <label>Estilo de corte</label>
    <div class="pace sty" role="group" aria-label="Estilo" style="grid-template-columns:repeat(4,minmax(0,1fr))">
+    <button data-s="podcast"><b>Podcast</b><small>segue quem fala</small></button>
     <button data-s="youtube"><b>YouTube</b><small>alterna nas pausas</small></button>
     <button data-s="palestra"><b>Palestra</b><small>painel, mesa</small></button>
-    <button data-s="cerimonia"><b>Cerimônia</b><small>casamento</small></button>
-    <button data-s="proprio"><b>Próprio</b><small>padrão</small></button>
-    <button data-s="cp"><b>CP</b><small>Capital Político</small></button>
-    <button data-s="if"><b>IF</b><small>Intrigas e Fofocas</small></button>
-    <button data-s="cpnp"><b>CPnP</b><small>Compras Públicas</small></button>
-    <button data-s="qtac"><b>QTAC</b><small>videocast</small></button>
+    <button data-s="proprio"><b>Próprio</b><small>sua configuração</small></button>
    </div>
    <div id="styNote" class="note" style="margin:6px 0 4px"></div>
    <label>Reação dos cortes à fala</label>
@@ -232,13 +229,17 @@ body.homeOn{overflow:hidden}
    <div class="two"><div><label>Sensibilidade (dB acima do ruído)</label><input id="thr" value="12" inputmode="decimal"></div><div><label>Plano aberto após (s, 0 = desligado)</label><input id="maxShot" value="25" inputmode="decimal"></div></div>
    <div class="note">Qualquer mudança refaz o corte na hora. "Desfazer" volta para o corte anterior.</div>
    </details>
-   <label>Pasta do episódio no SSD</label><input id="base" value="G:/Action/CP_TP03_EP014">
+   <label>Pasta do episódio no SSD</label><input id="base" value="" placeholder="Ex.: D:/Projetos/Episodio_22">
   </div>
   <div class="card fin">
    <h2>4 · Finalização</h2>
-   <label>Modelo do programa</label>
-   <select id="tpl"><option value="if">Intrigas e Fofocas</option><option value="cp">Capital Político</option><option value="">Nenhum (só o corte)</option></select>
-   <div class="note" id="tplNote" style="margin-top:4px"></div>
+   <label>Abertura e encerramento (opcional)</label>
+   <div class="pickrow"><label class="pick">Vinheta de abertura<span class="fn" id="fnIntro">nenhuma</span><input type="file" id="inIntro" accept="video/*"></label><button class="clr" data-xclr="intro" hidden>Limpar</button></div>
+   <div class="pickrow"><label class="pick">Encerramento<span class="fn" id="fnOutro">nenhum</span><input type="file" id="inOutro" accept="video/*"></label><button class="clr" data-xclr="outro" hidden>Limpar</button></div>
+   <label>Lower third</label>
+   <div class="row3"><select id="ltDesign" aria-label="Formato do lower third"><option value="canto">Canto, com anel</option><option value="centro">Centralizado</option></select>
+    <input type="color" id="ltColor" value="#3B67DA" aria-label="Cor do lower third"><input id="ltSecs" value="6" inputmode="decimal" aria-label="Duração em segundos"></div>
+   <div class="note">Formato, cor e duração (s) valem para todos os lower thirds.</div>
    <label>Começo e fim do episódio</label>
    <div class="row2"><button id="markIn">Início = ponto atual</button><button id="markOut">Fim = ponto atual</button></div>
    <div class="note" id="inOutTxt" style="margin-top:4px"></div>
@@ -251,7 +252,7 @@ body.homeOn{overflow:hidden}
     <div class="row2"><button id="adjReset">Posição padrão</button><button id="adjAll">Usar em todos</button></div>
     <button class="pri" id="adjDone" style="width:100%;margin-top:6px">Pronto</button>
    </div>
-   <div class="row2" style="margin-top:6px"><button id="ltHost">+ Apresentador</button><button id="ltHere">+ No ponto atual</button></div>
+   <div class="row2" style="margin-top:6px"><button id="ltHost">+ No começo da conversa</button><button id="ltHere">+ No ponto atual</button></div>
   </div>
   <div class="card fin">
    <h2>5 · Exportar vídeo</h2>
@@ -571,27 +572,26 @@ function cutWith(want,{minShot,hold,maxShot,t0,t1,openCam=0,reactWide=false,noWi
 }
 // estilos aprendidos das skills de cada podcast (só o que depende do áudio e das câmeras)
 const STYLES={
-  youtube:{n:'YouTube',pace:'mid',dyn:12,open:'',react:false,noWideOpen:false,endWide:0,alt:true,
-    note:'YouTube: com o apresentador falando sozinho, alterna as câmeras nas pausas a cada ~12 s (planos de 9–15 s, como na Facilite). Com duas pessoas, segue quem fala.'},
-  palestra:{n:'Palestra',pace:'slow',dyn:20,open:'',react:true,noWideOpen:false,endWide:0,
-    note:'Palestra ou painel: close de quem fala, plano aberto nas reações da mesa e a cada ~20 s de fala.'},
-  cerimonia:{n:'Cerimônia',pace:'slow',dyn:15,open:'',react:true,noWideOpen:false,endWide:5,
-    note:'Cerimônia (casamento, formatura): close de quem fala, aberto com frequência e nos 5 s finais.'},
-  proprio:{n:'Próprio',pace:'mid',dyn:25,open:'',react:true,noWideOpen:false,endWide:0,
-    note:'Segue quem fala. Aberto nas falas cruzadas, nas reações curtas e quando alguém fala por muito tempo.'},
-  cp:{n:'CP',pace:'mid',dyn:25,open:'',react:false,noWideOpen:false,endWide:0,
-    note:'Capital Político: host na Cam02, convidado na Cam03, aberto como respiro. Vinheta, LUT e lower thirds ficam com o plugin CP Montador.'},
-  if:{n:'IF',pace:'mid',dyn:20,open:'guest',react:true,noWideOpen:false,endWide:5,
-    note:'Intrigas e Fofocas: abre no convidado, reações curtas do host vão para o aberto e os últimos 5 s ficam no aberto.'},
-  cpnp:{n:'CPnP',pace:'mid',dyn:25,open:'host',react:false,noWideOpen:true,endWide:4.6,
-    note:'Compras Públicas na Prática: abre no host (Cam02), sem aberto na fala de abertura, aberto como respiro e na cauda final.'},
-  qtac:{n:'QTAC',pace:'mid',dyn:25,open:'',react:true,noWideOpen:false,endWide:0,
-    note:'QTAC: close de quem fala, aberto nas reações e falas cruzadas. Lapelas: L = Bruno, R = convidado (marque "Separar canais L/R").'},
+  podcast:{n:'Podcast',pace:'mid',dyn:25,react:true,endWide:0,
+    note:'Segue quem fala. Plano aberto nas falas cruzadas, nas reações curtas e quando alguém fala por muito tempo.'},
+  youtube:{n:'YouTube',pace:'mid',dyn:12,react:false,endWide:0,alt:true,
+    note:'Com o apresentador falando sozinho, alterna as câmeras nas pausas a cada ~12 s. Com duas pessoas, segue quem fala.'},
+  palestra:{n:'Palestra',pace:'slow',dyn:20,react:true,endWide:0,
+    note:'Palestra, painel ou cerimônia: close de quem fala, plano aberto nas reações e a cada ~20 s de fala.'},
+  proprio:{n:'Próprio',pace:'mid',dyn:25,react:true,endWide:0,
+    note:'A sua configuração: guarda o último ritmo, dinamismo e ajuste fino que você usou neste estilo.'},
 };
-let style='proprio';try{style=localStorage.getItem('cpmcStyle')||'proprio';if(!STYLES[style])style='proprio'}catch(e){}
+// estilos antigos (versões anteriores) viram os novos
+const normStyle=s=>({cp:'podcast',if:'podcast',cpnp:'podcast',qtac:'podcast',cerimonia:'palestra'})[s]||(STYLES[s]?s:'podcast');
+// Próprio: lembra a última configuração usada nele (os outros voltam ao padrão a cada projeto)
+const PROP_KEY='mmProprio',PROP_FIELDS=['minShot','hold','thr','maxShot'];
+const loadProp=()=>{try{return JSON.parse(localStorage.getItem(PROP_KEY)||'null')}catch(e){return null}};
+let noProp=true;   // os dados de exemplo da abertura não podem gravar no Próprio
+function saveProp(){if(style!=='proprio'||noProp)return;try{localStorage.setItem(PROP_KEY,JSON.stringify({pace,dyn:num('maxShot'),fields:Object.fromEntries(PROP_FIELDS.map(k=>[k,$(k).value]))}))}catch(e){}}
+let style='podcast';try{style=normStyle(localStorage.getItem('cpmcStyle')||'podcast')}catch(e){}
 const roleCam=r=>{const t=tracks.find(x=>r.includes(x.role)&&x.cam);return t?t.cam:0};
 function altCamList(){const s=new Set([1]);CAMS.forEach(c=>{if(vfiles[c]||(vnames[c]&&vnames[c]!=='C0001.MP4'))s.add(c)});tracks.forEach(t=>t.cam&&s.add(t.cam));const l=[...s].sort();return l.length>1?l:[1,2]}
-function styleOpts(){const S=STYLES[style];return {openCam:S.open==='host'?roleCam(['h']):S.open==='guest'?roleCam(['g1','g2']):0,reactWide:S.react,noWideOpen:S.noWideOpen,endWide:S.endWide,alt:!!S.alt,altCams:altCamList()}}
+function styleOpts(){const S=STYLES[style];return {openCam:0,reactWide:!!S.react,noWideOpen:false,endWide:S.endWide||0,alt:!!S.alt,altCams:altCamList()}}
 const median=c=>{const d=[];for(let i=0;i<c.length-1;i++)if(c[i].cam)d.push(c[i+1].t-c[i].t);d.sort((a,b)=>a-b);return d.length?d[Math.floor(d.length/2)]:0};
 const range=()=>{const t0=Math.max(0,parseT(String($('tIn').value).replace(',','.'))||0),te=parseT(String($('tOut').value).replace(',','.'));return {t0:Math.min(t0,dur),t1:Math.max(t0+1,Math.min(te==null||te<=0?dur:te,dur))}};
 function commit(nc,note){if(cuts.length)undo.push(JSON.stringify(cuts));cuts=nc;render();dirty=true;if(note)$('paceMsg').textContent=note}
@@ -609,21 +609,24 @@ function setPace(k){
   const c=cutWith(want,{minShot:P.minShot,hold:P.hold,maxShot:num('maxShot'),...r,...styleOpts()});
   $('minShot').value=String(P.minShot).replace('.',',');$('hold').value=String(P.hold).replace('.',',');
   document.querySelectorAll('.pace button[data-p]').forEach(b=>b.classList.toggle('sel',b.dataset.p===k));
-  try{localStorage.setItem('cpmcPace',k)}catch(e){}
+  try{localStorage.setItem('cpmcPace',k)}catch(e){}saveProp();
   commit(c,`${({fast:'Rápido',mid:'Médio',slow:'Lento'})[k]}: ${c.length-1} planos, mediana ${median(c).toFixed(1).replace('.',',')} s.`);
 }
 document.querySelectorAll('.pace button[data-p]').forEach(b=>b.onclick=()=>setPace(b.dataset.p));
 function setDyn(v,silent){$('maxShot').value=v;document.querySelectorAll('.dyn button').forEach(b=>b.classList.toggle('sel',+b.dataset.v===+v));
-  try{localStorage.setItem('cpmcDyn',v)}catch(e){};if(!silent)recut()}
+  if(!silent){saveProp();recut()}}
 document.querySelectorAll('.dyn button').forEach(b=>b.onclick=()=>setDyn(b.dataset.v));
-try{const v=localStorage.getItem('cpmcDyn');setDyn(v==null?25:v,true)}catch(e){setDyn(25,true)}
-function setStyle(k,silent){style=k;try{localStorage.setItem('cpmcStyle',k)}catch(e){}
+setDyn(25,true);
+function setStyle(k,silent){k=normStyle(k);style=k;try{localStorage.setItem('cpmcStyle',k)}catch(e){}
   document.querySelectorAll('.sty button').forEach(b=>b.classList.toggle('sel',b.dataset.s===k));$('styNote').textContent=STYLES[k].note;
+  const P=k==='proprio'&&loadProp();
+  if(P){setDyn(P.dyn??25,true);if(P.fields)for(const [f,v] of Object.entries(P.fields))if($(f))$(f).value=v;
+    if(!silent){if(P.pace)setPace(P.pace);else{pace=null;document.querySelectorAll('.pace button[data-p]').forEach(b=>b.classList.remove('sel'));autoCut()}}return}
   setDyn(STYLES[k].dyn,true);if(!silent)setPace(STYLES[k].pace)}
 document.querySelectorAll('.sty button').forEach(b=>b.onclick=()=>setStyle(b.dataset.s));
 setStyle(style,true);
 let deb=0;
-['tIn','tOut','minShot','hold','thr','maxShot'].forEach(id=>{const f=()=>{clearTimeout(deb);deb=setTimeout(()=>{pace=null;document.querySelectorAll('.dyn button').forEach(b=>b.classList.toggle('sel',+b.dataset.v===num('maxShot')));document.querySelectorAll('.pace button[data-p]').forEach(b=>b.classList.remove('sel'));saveCfg();autoCut()},500)};$(id).addEventListener('input',f);$(id).addEventListener('change',f)});
+['tIn','tOut','minShot','hold','thr','maxShot'].forEach(id=>{const f=()=>{clearTimeout(deb);deb=setTimeout(()=>{pace=null;document.querySelectorAll('.dyn button').forEach(b=>b.classList.toggle('sel',+b.dataset.v===num('maxShot')));document.querySelectorAll('.pace button[data-p]').forEach(b=>b.classList.remove('sel'));saveCfg();autoCut();saveProp()},500)};$(id).addEventListener('input',f);$(id).addEventListener('change',f)});
 
 // ---------- edição manual ----------
 function camAt(t){let c=1;for(const k of cuts){if(k.t<=t)c=k.cam||c;else break}return c}
@@ -660,31 +663,25 @@ function syncVideo(force){
 }
 let last=0;
 function loop(ts){if(!playing)return;if(!auds.length){vt+=(ts-(last||ts))/1000;if(vt>=dur)playing=false}last=ts;syncVideo(false);drawHead();
-  if(tpl()&&!pv.on&&now()>=edge().t1-.02&&now()<edge().t1+1)playOutro(true);   // chegou ao fim da conversa: entra o encerramento
+  if(idn.outro&&idURL.outro&&!pv.on&&now()>=edge().t1-.02&&now()<edge().t1+1)playOutro(true);   // chegou ao fim da conversa: entra o encerramento
   requestAnimationFrame(loop)}
-// prévia do programa: vinheta → conversa (com o final da vinheta por cima) → encerramento
-const pv={on:false,aud:null,tail:null,tailT0:null};
-function tplFiles(){const T=tpl();return T?{intro:`tpl/${T.dir}/vinheta.mp4`,introAudio:`tpl/${T.dir}/vinheta_audio.mp3`,outro:'tpl/cp/final.mp4',outroAudio:'tpl/cp/final_audio.mp3'}:null}
-function stopTpl(){const v=$('vtpl');v.pause();v.classList.remove('on');if(pv.aud&&pv.on){pv.aud.pause()}pv.on=false}
-function tailFrames(){const T=tpl();if(!T||!T.tail)return null;if(pv.tail&&pv.tail.dir===T.tail.dir)return pv.tail;
-  const imgs=[];for(let i=0;i<T.tail.count;i++){const im=new Image();im.src=`tpl/${T.tail.dir}/${String(i).padStart(3,'0')}.webp`;imgs.push(im)}return pv.tail={dir:T.tail.dir,imgs,fps:T.tail.fps}}
-(function tailTick(){const c=$('tailCv'),g=c.getContext('2d');g.clearRect(0,0,1920,1080);
-  const tf=pv.tailT0!=null&&tailFrames();if(tf){const i=Math.floor((now()-pv.tailT0)*tf.fps);if(i>=0&&i<tf.imgs.length&&tf.imgs[i].complete)g.drawImage(tf.imgs[i],0,0,1920,1080);else if(i>=tf.imgs.length||i<-2)pv.tailT0=null}
-  requestAnimationFrame(tailTick)})();
+// prévia do programa: abertura → conversa → encerramento, com os vídeos escolhidos pelo usuário
+const pv={on:false};
+function stopTpl(){const v=$('vtpl');v.pause();v.classList.remove('on');pv.on=false}
 function playIntro(){
-  const F=tplFiles();if(!F)return msg('Escolha um modelo na seção 4 para ver a vinheta.');
+  if(!idn.intro)return msg('Escolha a vinheta de abertura na seção 4.');
+  if(!idURL.intro)return msg('Escolha o arquivo da abertura de novo (seção 4) para ver a prévia.');
   if(playing)$('play').click();stopTpl();const {t0}=edge();seek(t0);
-  tailFrames();   // carrega os quadros do rasgo de papel enquanto a vinheta toca
-  const v=$('vtpl');v.src=F.intro;v.currentTime=0;v.classList.add('on');pv.on=true;
-  pv.aud=new Audio(F.introAudio);pv.aud.play().catch(()=>{});v.play().catch(()=>{});
-  v.onended=()=>{v.classList.remove('on');pv.on=false;pv.tailT0=t0;if(!playing)$('play').click()};   // a voz entra no fim da parte opaca
+  const v=$('vtpl');v.muted=false;v.src=idURL.intro;v.currentTime=0;v.classList.add('on');pv.on=true;v.play().catch(()=>{});
+  v.onended=()=>{stopTpl();if(!playing)$('play').click()};
 }
 function playOutro(auto){
-  const F=tplFiles();if(!F)return msg('Escolha um modelo na seção 4 para ver o encerramento.');
+  if(!idn.outro){if(!auto)msg('Escolha o encerramento na seção 4.');return}
+  if(!idURL.outro){if(!auto)msg('Escolha o arquivo do encerramento de novo (seção 4) para ver a prévia.');return}
   const {t1}=edge();
   if(!auto){stopTpl();if(!playing){seek(Math.max(edge().t0,t1-6));$('play').click()}return}   // começa 6 s antes do fim da conversa
-  if(playing)$('play').click();const v=$('vtpl');v.src=F.outro;v.currentTime=0;v.classList.add('on');pv.on=true;
-  pv.aud=new Audio(F.outroAudio);pv.aud.play().catch(()=>{});v.play().catch(()=>{});v.onended=()=>{stopTpl();msg('Fim do programa.')};
+  if(playing)$('play').click();const v=$('vtpl');v.muted=false;v.src=idURL.outro;v.currentTime=0;v.classList.add('on');pv.on=true;v.play().catch(()=>{});
+  v.onended=()=>{stopTpl();msg('Fim do programa.')};
 }
 $('pvIntro').onclick=playIntro;$('pvOutro').onclick=()=>playOutro(false);
 $('play').onclick=()=>{if(pv.on&&!playing)stopTpl();playing=!playing;$('play').textContent=playing?'❚❚ Pausar':'▶ Tocar';
@@ -776,7 +773,7 @@ $('wavIn').onchange=async e=>{
     tracks=keep.concat(nt);e.target.value='';demo=false;dirty=true;$('demoNote').textContent='';
     dur=tracks[0].lv.length*HOP;buildAudio();
     msg(`${tracks.length} faixa(s), ${fmt(dur)}. Confira quem fala em cada uma e toque em "Sincronizar automaticamente".`);
-    undo=[];cuts=[];trackList();setPace((()=>{try{return localStorage.getItem('cpmcPace')}catch(e){}})()||'mid');
+    undo=[];cuts=[];trackList();if(pace)setPace(pace);else if(style==='proprio'&&loadProp()&&!loadProp().pace)autoCut();else setPace(STYLES[style].pace);
   }catch(err){msg('Erro: '+err.message)}
   finally{BG.end('analise')}
 };
@@ -854,7 +851,7 @@ function snapshot(){
   return {v:1,savedAt:Date.now(),
     tracks:tracks.map(t=>({name:t.name,src:t.src||t.name,role:t.role,cam:t.cam,gain:t.gain,off:t.off,mute:!!t.mute,sel:t.sel??-1,kind:t.kind,ch:t.ch,lv:t.lv,fine:t.fine||null,h:t.h||null})),
     cuts,fields:Object.fromEntries(FIELDS.map(k=>[k,$(k).value])),split:$('splitLR').checked,
-    style,pace,vnames:{...vnames},lut,pos:now(),lts,nativeUris,tpl:$('tpl').value,rLut:$('rLut').checked,rRes:$('rRes').value,
+    style,pace,vnames:{...vnames},lut,pos:now(),lts,nativeUris,idn,rLut:$('rLut').checked,rRes:$('rRes').value,
     name:curMeta&&curMeta.name,cat:curMeta&&curMeta.cat};
 }
 const hhmm=d=>new Date(d).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
@@ -876,29 +873,28 @@ async function restoreProject(){
   for(const [k,v] of Object.entries(s.fields||{}))if($(k))$(k).value=v;
   $('splitLR').checked=!!s.split;Object.assign(vnames,s.vnames||{});
   CAMS.forEach(c=>{if(s.vnames&&s.vnames[c]&&s.vnames[c]!=='C0001.MP4')$('fn'+c).textContent=s.vnames[c]+' · escolha de novo para assistir'});
-  if(STYLES[s.style]){style=s.style;document.querySelectorAll('.sty button').forEach(b=>b.classList.toggle('sel',b.dataset.s===style));$('styNote').textContent=STYLES[style].note}
+  if(s.style){style=normStyle(s.style);document.querySelectorAll('.sty button').forEach(b=>b.classList.toggle('sel',b.dataset.s===style));$('styNote').textContent=STYLES[style].note}
   pace=s.pace||null;document.querySelectorAll('.pace button[data-p]').forEach(b=>b.classList.toggle('sel',b.dataset.p===pace));
   document.querySelectorAll('.dyn button').forEach(b=>b.classList.toggle('sel',+b.dataset.v===num('maxShot')));
-  lts=s.lts||[];nativeUris=s.nativeUris||{};if(s.tpl!=null)$('tpl').value=s.tpl;tplChanged(false);if(s.rLut!=null)$('rLut').checked=s.rLut;if(s.rRes)$('rRes').value=s.rRes;ltList();
+  lts=s.lts||[];nativeUris=s.nativeUris||{};if(s.idn)idn={...idn,...s.idn};idnUI();if(s.rLut!=null)$('rLut').checked=s.rLut;if(s.rRes)$('rRes').value=s.rRes;ltList();
   setLut(!!s.lut);cuts=s.cuts||[];undo=[];buildAudio();trackList();vt=s.pos||0;render();
   $('saveState').textContent='Salvo às '+hhmm(s.savedAt);
   msg(`Projeto restaurado (salvo às ${hhmm(s.savedAt)}). O corte e os ajustes estão aqui. Para ouvir, assistir ou sincronizar, escolha os mesmos arquivos de novo.`);
 }
 // categorias da tela inicial → estilo de corte, modelo e ritmo já prontos
 const CATS={
-  podcast:{n:'Podcast',d:'2 a 4 câmeras e um microfone por pessoa. Corta para quem fala.',style:'proprio',tpl:'if'},
-  youtube:{n:'YouTube',d:'Apresentador falando para a câmera (1 ou 2 pessoas). Alterna as câmeras nas pausas.',style:'youtube',tpl:''},
-  corporativo:{n:'Corporativo',d:'Palestras e painéis com várias câmeras. Aftermovie com corte na música: em breve.',style:'palestra',tpl:''},
-  eventos:{n:'Eventos',d:'Cerimônias com lapela (casamento, formatura). Filme com música: em breve.',style:'cerimonia',tpl:''},
+  podcast:{n:'Podcast',style:'podcast'},
+  youtube:{n:'YouTube',style:'youtube'},
+  corporativo:{n:'Corporativo',style:'palestra'},
+  eventos:{n:'Eventos',style:'palestra'},
+  proprio:{n:'Próprio',style:'proprio'},
 };
 function applyPreset(pr){
   // tela vazia, pronta para receber os arquivos
   tracks=[];cuts=[];undo=[];dur=0;demo=true;buildAudio();trackList();
   $('demoNote').textContent='Projeto novo: comece adicionando os áudios dos microfones (passo 1) e os vídeos das câmeras (passo 2).';
-  if(pr.tpl!=null){$('tpl').value=pr.tpl;tplChanged(false)}
-  const st=pr.tpl&&TPL[pr.tpl]?TPL[pr.tpl].style:pr.style;
-  if(STYLES[st])setStyle(st,true);setDyn(STYLES[st]?STYLES[st].dyn:25,true);pace=STYLES[st]?STYLES[st].pace:'mid';
-  try{localStorage.setItem('cpmcPace',pace)}catch(e){}
+  const st=normStyle(pr.style);setStyle(st,true);   // Próprio já traz a última configuração
+  const P=st==='proprio'&&loadProp();pace=pr.pace||(P?P.pace:STYLES[st].pace);
   document.querySelectorAll('.pace button[data-p]').forEach(b=>b.classList.toggle('sel',b.dataset.p===pace));
   render();msg('Estilo '+(STYLES[st]?STYLES[st].n:'')+' pronto. Adicione os arquivos.');
 }
@@ -960,50 +956,52 @@ window.addEventListener('pagehide',()=>saveProject(false));
 
 // ---------- finalização: início/fim, lower thirds e render no aparelho ----------
 let lts=[],nativeUris={};
-// modelos das skills: vinheta, encerramento, lower thirds e tempos
-const FPS=24000/1001;
-const TPL={
-  if:{n:'Intrigas e Fofocas',dir:'if',intro:95/FPS,tail:{dir:'if/tail',count:33,fps:FPS},lt:'if',card:2.8,
-      host:{name:'Nestor Rabello',role:'',at:8.5-95/FPS},style:'if',
-      note:'Vinheta do IF (a conversa entra em 3,96 s, com o rasgo de papel por cima), Final.MOV no fim e lower thirds Simple Title: nome e depois cargo, 2,8 s cada.'},
-  cp:{n:'Capital Político',dir:'cp',intro:7.5075,tail:null,lt:'cp',card:9.97,
-      host:{name:'João Hummel',role:'Sócio - Diretor da action consultoria',at:11.76-7.51},style:'cp',
-      note:'Vinheta do CP (a conversa entra em 7,51 s), Final.MOV no fim e lower thirds LT_Minimal com nome e cargo juntos, 10 s.'},
-};
-const tpl=()=>TPL[$('tpl').value]||null;
-const ltDur=()=>{const T=tpl();return !T?0:T.lt==='if'?2*T.card:T.card};
+// identidade do programa: vinheta, encerramento e lower third escolhidos pelo usuário (nada de cliente embutido no app)
+let idn={intro:null,outro:null,design:'canto',color:'#3B67DA',ltd:6};
+const idFiles={intro:null,outro:null},idURL={intro:null,outro:null};
+const ltDur=()=>idn.ltd||6;
 const fmtMS=t=>{t=Math.max(0,t);const m=Math.floor(t/60),s=t-m*60;return m+':'+s.toFixed(1).padStart(4,'0')};
-const INTRO_=()=>tpl()?tpl().intro:0;
+const INTRO_=()=>idn.intro?idn.intro.dur:0;
 const edge=()=>({t0:cuts.length?cuts[0].t:0,t1:cuts.length?cuts[cuts.length-1].t:dur});
-function inOutTxt(){const {t0,t1}=edge();$('inOutTxt').textContent=`Conversa de ${fmtMS(t0)} até ${fmtMS(t1)} (${fmt(t1-t0)}). Com a vinheta e o encerramento: ${fmt(t1-t0+(tpl()?INTRO_()+6:0))}.`}
+function inOutTxt(){const {t0,t1}=edge();$('inOutTxt').textContent=`Conversa de ${fmtMS(t0)} até ${fmtMS(t1)} (${fmt(t1-t0)}). Com abertura e encerramento: ${fmt(t1-t0+INTRO_()+(idn.outro?idn.outro.dur:0))}.`}
 $('markIn').onclick=()=>{$('tIn').value=fmtMS(now());dirty=true;recut();inOutTxt();msg('Início marcado em '+fmtMS(now()))};
 $('markOut').onclick=()=>{$('tOut').value=fmtMS(now());dirty=true;recut();inOutTxt();msg('Fim marcado em '+fmtMS(now()))};
-function tplChanged(apply){const T=tpl();$('tplNote').textContent=T?T.note:'Sem vinheta, encerramento nem lower thirds.';inOutTxt();
-  if(apply&&T&&STYLES[T.style])setStyle(T.style);try{localStorage.setItem('mmTpl',$('tpl').value)}catch(e){}}
-$('tpl').onchange=()=>{dirty=true;tplChanged(true)};
-try{const v=localStorage.getItem('mmTpl');if(v!=null)$('tpl').value=v}catch(e){}
-// desenho do lower third no estilo do CP (anel azul + nome em Montserrat ExtraBold + cargo em SemiBold)
-function drawIF(g,text,W=1920,H=1080){
-  if(!text)return;
+function idnUI(){
+  for(const k of ['intro','outro']){const it=idn[k],fn=$(k==='intro'?'fnIntro':'fnOutro');
+    fn.textContent=it?it.name+' · '+fmtMS(it.dur)+(idFiles[k]?'':' · escolha de novo para ver'):(k==='intro'?'nenhuma':'nenhum');
+    document.querySelector(`[data-xclr="${k}"]`).hidden=!it}
+  $('ltDesign').value=idn.design||'canto';$('ltColor').value=idn.color||'#3B67DA';$('ltSecs').value=String(idn.ltd||6).replace('.',',');inOutTxt();
+}
+function pickId(k,f){if(!f)return;if(idURL[k])URL.revokeObjectURL(idURL[k]);idFiles[k]=f;idURL[k]=URL.createObjectURL(f);
+  const v=document.createElement('video');v.preload='metadata';v.src=idURL[k];
+  v.onloadedmetadata=()=>{idn[k]={name:f.name,dur:isFinite(v.duration)?v.duration:0};dirty=true;idnUI();msg((k==='intro'?'Abertura':'Encerramento')+': '+f.name)};
+  v.onerror=()=>msg('O aparelho não conseguiu abrir '+f.name+'. Use um vídeo MP4 (H.264).')}
+$('inIntro').onchange=e=>pickId('intro',e.target.files[0]);$('inOutro').onchange=e=>pickId('outro',e.target.files[0]);
+document.querySelectorAll('[data-xclr]').forEach(b=>b.onclick=()=>{const k=b.dataset.xclr;idn[k]=null;idFiles[k]=null;if(idURL[k])URL.revokeObjectURL(idURL[k]);idURL[k]=null;$(k==='intro'?'inIntro':'inOutro').value='';dirty=true;idnUI()});
+$('ltDesign').onchange=()=>{idn.design=$('ltDesign').value;dirty=true};$('ltColor').oninput=()=>{idn.color=$('ltColor').value;dirty=true};
+$('ltSecs').onchange=()=>{const v=parseFloat(String($('ltSecs').value).replace(',','.'));idn.ltd=v>0?v:6;dirty=true;idnUI()};
+// lower third centralizado: nome e cargo em duas linhas entre traços na cor escolhida
+function drawCenter(g,lt,W=1920,H=1080){
+  if(!lt||!lt.name)return;const text=lt.name;
   g.save();g.font='700 50px Montserrat, sans-serif';const tw=g.measureText(text).width,cx=W/2,cy=Math.round(H*.8685),x0=cx-tw/2-26,x1=cx+tw/2+26;
-  g.fillStyle='#3B67DA';g.shadowColor='rgba(0,0,0,.45)';g.shadowBlur=10;
+  g.fillStyle=idn.color||'#3B67DA';g.shadowColor='rgba(0,0,0,.45)';g.shadowBlur=10;
   g.fillRect(x0,cy-46,Math.max(60,tw*.42),7);g.fillRect(x1-Math.max(60,tw*.42),cy+26,Math.max(60,tw*.42),7);
   g.fillRect(x0,cy-46,7,24);g.fillRect(x1-7,cy+9,7,24);
   g.textAlign='center';g.textBaseline='middle';g.fillStyle='#fff';g.shadowColor='rgba(0,0,0,.65)';g.shadowBlur=14;g.shadowOffsetY=3;
-  g.fillText(text,cx,cy-8);g.restore();
+  g.fillText(text,cx,cy-8);
+  if(lt.role){g.font='600 28px Montserrat, sans-serif';g.shadowBlur=10;g.fillText(lt.role,cx,cy+60)}
+  g.restore();
 }
 // cartões de um lower third no tempo da linha do tempo: IF = nome, depois cargo; CP = um cartão só
-function ltCards(l){const T=tpl();if(!T||!l.name)return[];
-  if(T.lt==='if'){const c=[{t:l.t,d:T.card,text:l.name,pos:l}];if(l.role)c.push({t:l.t+T.card,d:T.card,text:l.role,pos:l});return c}
-  return [{t:l.t,d:T.card,lt:l,pos:l}]}
+function ltCards(l){if(!l.name)return[];return [{t:l.t,d:ltDur(),lt:l,pos:l}]}
 // posição ajustável: x/y em pixels do quadro 1920×1080 e s = tamanho (1 = padrão), em volta do ponto de apoio do letreiro
-const ltAnchor=c=>c.lt?{x:c.lt.side==='R'?1720:200,y:915}:{x:960,y:940};
+const ltAnchor=c=>idn.design==='centro'?{x:960,y:940}:{x:c.lt.side==='R'?1720:200,y:915};
 function drawCard(g,c){const p=c.pos||{},a=ltAnchor(c),s=p.s||1;g.save();g.translate(a.x+(p.x||0),a.y+(p.y||0));g.scale(s,s);g.translate(-a.x,-a.y);
-  if(c.lt)drawLT(g,c.lt);else drawIF(g,c.text);g.restore()}
+  if(idn.design==='centro')drawCenter(g,c.lt);else drawLT(g,c.lt);g.restore()}
 function drawLT(g,lt,W=1920,H=1080){
   if(!lt||!lt.name)return;
   const left=lt.side!=='R',cx=left?132:W-132,cy=902,tx=left?200:W-200;
-  g.save();g.shadowColor='rgba(9,74,204,.65)';g.shadowBlur=22;g.strokeStyle='#094ACC';g.lineWidth=12;
+  g.save();g.shadowColor='rgba(0,0,0,.35)';g.shadowBlur=18;g.strokeStyle=idn.color||'#3B67DA';g.lineWidth=12;
   g.beginPath();g.arc(cx,cy,33,0,Math.PI*2);g.stroke();g.restore();
   g.save();g.textAlign=left?'left':'right';g.fillStyle='#fff';g.shadowColor='rgba(0,0,0,.6)';g.shadowBlur=14;g.shadowOffsetY=3;
   g.font='800 56px Montserrat, sans-serif';g.fillText(lt.name,tx,904);
@@ -1013,7 +1011,7 @@ function drawLT(g,lt,W=1920,H=1080){
 const cardPng=cd=>{const c=document.createElement('canvas');c.width=1920;c.height=1080;drawCard(c.getContext('2d'),cd);return c.toDataURL('image/png')};
 let adjIdx=-1;
 function drawLtPrev(){
-  const c=$('ltPrev'),g=c.getContext('2d');g.clearRect(0,0,1920,1080);if(!tpl()||$('vtpl').classList.contains('on'))return;
+  const c=$('ltPrev'),g=c.getContext('2d');g.clearRect(0,0,1920,1080);if($('vtpl').classList.contains('on'))return;
   if(adjIdx>=0&&lts[adjIdx]){const cd=ltCards(lts[adjIdx])[0];if(cd)drawCard(g,cd);return}   // ajustando: mostra fixo
   const t=now(),cd=lts.flatMap(ltCards).find(k=>t>=k.t&&t<k.t+k.d);if(!cd)return;
   const a=Math.max(0,Math.min(1,(t-cd.t)/.3,(cd.t+cd.d-t)/.3));g.globalAlpha=a;drawCard(g,cd);g.globalAlpha=1;
@@ -1046,7 +1044,7 @@ $('adjSize').oninput=()=>{const l=lts[adjIdx];if(!l)return;l.s=+$('adjSize').val
 $('adjReset').onclick=()=>{const l=lts[adjIdx];if(!l)return;l.x=0;l.y=0;l.s=1;$('adjSize').value=100;$('adjSizeO').textContent='100%';dirty=true};
 $('adjAll').onclick=()=>{const l=lts[adjIdx];if(!l)return;lts.forEach(o=>{o.x=l.x||0;o.y=l.y||0;o.s=l.s||1});dirty=true;msg('Mesma posição e tamanho aplicados a todos os lower thirds.')};
 $('adjDone').onclick=endAdj;
-$('ltHost').onclick=()=>{const T=tpl()||TPL.cp,{t0}=edge(),t=t0+T.host.at;lts.push({name:T.host.name,role:T.host.role,side:'L',t});lts.sort((a,b)=>a.t-b.t);dirty=true;ltList();seek(t+.5)};
+$('ltHost').onclick=()=>{const {t0}=edge(),t=t0+3;lts.push({name:'',role:'',side:'L',t});lts.sort((a,b)=>a.t-b.t);dirty=true;ltList();seek(t+.5);msg('Lower third adicionado 3 s depois do começo da conversa. Preencha nome e cargo.')};
 $('ltHere').onclick=()=>{lts.push({name:'',role:'',side:'L',t:now()});lts.sort((a,b)=>a.t-b.t);dirty=true;ltList();msg('Lower third adicionado em '+fmtMS(now())+'. Preencha nome e cargo.')};
 
 // arquivos originais: o render nativo precisa do endereço deles no aparelho
@@ -1055,6 +1053,7 @@ function neededFiles(audioOnly){
   const need=new Set();
   if(!audioOnly)for(let i=0;i<cuts.length-1;i++)if(cuts[i].cam)need.add(vnames[cuts[i].cam]);
   tracks.filter(t=>t.role!=='x').forEach(t=>need.add(t.src||t.name));
+  if(!audioOnly){if(idn.intro)need.add(idn.intro.name);if(idn.outro)need.add(idn.outro.name)}else{if(idn.intro)need.add(idn.intro.name);if(idn.outro)need.add(idn.outro.name)}
   return [...need];
 }
 function linkTxt(){const n=neededFiles(false),ok=n.filter(x=>nativeUris[x]);$('linkTxt').textContent=native?`Arquivos originais vinculados: ${ok.length} de ${n.length}`+(ok.length<n.length?' · faltam: '+n.filter(x=>!nativeUris[x]).join(', '):''):'O render do vídeo funciona no app Android (Multicam mobile).'}
@@ -1064,18 +1063,17 @@ async function linkFiles(){
 }
 $('linkBtn').onclick=linkFiles;
 function buildJob(audioOnly,testSec){
-  const e=edge(),t0=e.t0,t1=testSec?Math.min(e.t1,e.t0+testSec):e.t1,T=tpl(),intro=T?T.intro:0,k4=$('rRes').value==='2160';
+  const e=edge(),t0=e.t0,t1=testSec?Math.min(e.t1,e.t0+testSec):e.t1,intro=idn.intro?idn.intro.dur:0,k4=$('rRes').value==='2160';
   const clips=[];
   for(let i=0;i<cuts.length-1;i++){const c=cuts[i].cam;if(!c||cuts[i].t>=t1)continue;const off=+$('o'+c).value||0,b=Math.min(cuts[i+1].t,t1);
     clips.push({uri:nativeUris[vnames[c]],startUs:Math.round(Math.max(0,cuts[i].t+off)*1e6),endUs:Math.round(Math.max(0,b+off)*1e6)})}
   const audios=tracks.filter(t=>t.role!=='x').map(t=>({uri:nativeUris[t.src||t.name],startUs:Math.round(Math.max(0,t0+t.off)*1e6),endUs:Math.round(Math.max(0,t1+t.off)*1e6),gainDb:t.gain||0,sel:t.sel??-1}));
-  const overlays=T?lts.flatMap(ltCards).filter(c=>c.t<t1&&c.t+c.d>t0).map(c=>({png:cardPng(c),startUs:Math.round((intro+Math.max(0,c.t-t0))*1e6),endUs:Math.round((intro+Math.min(t1,c.t+c.d)-t0)*1e6)})):[];
+  const overlays=lts.flatMap(ltCards).filter(c=>c.t<t1&&c.t+c.d>t0).map(c=>({png:cardPng(c),startUs:Math.round((intro+Math.max(0,c.t-t0))*1e6),endUs:Math.round((intro+Math.min(t1,c.t+c.d)-t0)*1e6)}));
   const d=new Date(),z=n=>String(n).padStart(2,'0'),stamp=`${d.getFullYear()}${z(d.getMonth()+1)}${z(d.getDate())}_${z(d.getHours())}${z(d.getMinutes())}`;
-  const base=(($('base').value||'').split(/[\\/]/).pop()||(T?T.dir.toUpperCase():'Multicam')).replace(/[^\w.-]+/g,'_');
+  const base=(($('base').value||'').split(/[\\/]/).pop()||(curMeta&&curMeta.name)||'Multicam').replace(/[^\w.-]+/g,'_');
   return {name:`${base}_${testSec?'TESTE_':''}${stamp}.${audioOnly?'m4a':'mp4'}`,audioOnly,width:k4?3840:1920,height:k4?2160:1080,bitrate:k4?50e6:25e6,lut:$('rLut').checked,
-    introUs:Math.round(intro*1e6),introVideo:T?`asset:///public/tpl/${T.dir}/vinheta.mp4`:'',introAudio:T?`asset:///public/tpl/${T.dir}/vinheta_audio.mp3`:'',
-    outroVideo:T?'asset:///public/tpl/cp/final.mp4':'',outroAudio:T?'asset:///public/tpl/cp/final_audio.mp3':'',clips,audios,overlays,
-    tail:T&&T.tail?{dir:'public/tpl/'+T.tail.dir,count:T.tail.count,fps:T.tail.fps,startUs:Math.round(intro*1e6)}:null};
+    introUs:Math.round(intro*1e6),introVideo:idn.intro?nativeUris[idn.intro.name]||'':'',introAudio:idn.intro?nativeUris[idn.intro.name]||'':'',
+    outroVideo:idn.outro?nativeUris[idn.outro.name]||'':'',outroAudio:idn.outro?nativeUris[idn.outro.name]||'':'',clips,audios,overlays,tail:null};
 }
 let rendering=false,rStart=0;
 async function doRender(audioOnly,testSec){
@@ -1101,7 +1099,7 @@ if(RENDER){
 }else{['rGo','rAudio','linkBtn','rTest'].forEach(id=>$(id).disabled=true)}
 $('rGo').onclick=()=>doRender(false);$('rTest').onclick=()=>doRender(false,60);$('rAudio').onclick=()=>doRender(true);
 $('rCancel').onclick=async()=>{try{await RENDER.cancel()}catch(e){}rendering=false;$('rCancel').hidden=true;$('rMsg').textContent='Render cancelado.'};
-setInterval(()=>{if(!rendering){inOutTxt();linkTxt()}},2000);ltList();tplChanged(false);
+setInterval(()=>{if(!rendering){inOutTxt();linkTxt()}},2000);ltList();idnUI();
 
 // ---------- tela inicial: novo projeto e projetos salvos ----------
 let hCat=null,fromEditor=false;
@@ -1113,7 +1111,7 @@ const dmy=t=>new Date(t).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digi
 async function renderList(){
   const all=await listProjects(),cur=all.find(p=>p.id===curId);
   $('hCont').innerHTML=cur?`<div class="hcont"><div><div style="font-size:13px;opacity:.85">Continuar de onde parou</div><b style="font-size:18px">${esc(cur.name)}</b></div><button data-open="${esc(cur.id)}">Abrir</button></div>`:'';
-  $('hList').innerHTML=all.length?all.map(p=>`<div class="hp"><div><b>${esc(p.name)}</b><div class="meta">${esc((CATS[p.cat]||{n:''}).n)}${p.tpl&&TPL[p.tpl]?' · '+esc(TPL[p.tpl].n):''} · ${p.nTracks||0} faixa(s)${p.dur?' · '+fmt(p.dur):''} · ${dmy(p.updatedAt)}</div></div>
+  $('hList').innerHTML=all.length?all.map(p=>`<div class="hp"><div><b>${esc(p.name)}</b><div class="meta">${esc((CATS[p.cat]||{n:''}).n)} · ${p.nTracks||0} faixa(s)${p.dur?' · '+fmt(p.dur):''} · ${dmy(p.updatedAt)}</div></div>
     <button class="pri" data-open="${esc(p.id)}">Abrir</button>
     <div class="act"><button data-ren="${esc(p.id)}">Renomear</button><button class="del" data-del="${esc(p.id)}">Apagar</button></div></div>`).join(''):'<p class="note">Nenhum projeto salvo ainda. Crie um em "Novo projeto".</p>';
   document.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>openProject(b.dataset.open));
@@ -1128,9 +1126,9 @@ function openProject(id){setCur(id);try{sessionStorage.setItem('mmOpen','1')}cat
 $('hCreate').onclick=async()=>{
   if(!hCat)return;const C=CATS[hCat],d=new Date(),z=n=>String(n).padStart(2,'0');
   const name=$('hName').value.trim()||`${C.n} ${z(d.getDate())}/${z(d.getMonth()+1)} ${z(d.getHours())}:${z(d.getMinutes())}`;
-  const preset={style:C.style,tpl:hCat==='podcast'?$('hTpl').value:''},id=newId(),now_=Date.now();
+  const preset={style:C.style,pace:hCat==='podcast'?$('hTpl').value:null},id=newId(),now_=Date.now();
   try{await idbDo('readwrite',o=>o.put({v:1,preset,name,cat:hCat,savedAt:now_},id));
-    await idbDo('readwrite',o=>o.put({id,name,cat:hCat,tpl:preset.tpl,updatedAt:now_,dur:0,nTracks:0},id),IX)}
+    await idbDo('readwrite',o=>o.put({id,name,cat:hCat,updatedAt:now_,dur:0,nTracks:0},id),IX)}
   catch(e){$('hCreate').textContent='Não foi possível criar o projeto aqui';return}
   openProject(id);
 };
@@ -1156,7 +1154,7 @@ if(APP)APP.addListener('backButton',async()=>{
     for(let k=i;k<Math.min(n,i+len);k++){const a=-24+rnd()*6,b=-50+rnd()*4;
       if(cross&&k-i<60){h[k]=a;g[k]=a-1}else{(who?g:h)[k]=rnd()<.88?a:-56;(who?h:g)[k]=b}}
     i+=len;who=1-who}
-  tracks=[{name:'Tr1.WAV',role:'h',cam:2,gain:0,off:0,mute:false,lv:h,ch:1},{name:'Tr2.WAV',role:'g1',cam:3,gain:0,off:0,mute:false,lv:g,ch:1}];trackList();setPace('mid');undo=[];$('paceMsg').textContent='';dirty=false;restoreProject()})();
+  tracks=[{name:'Tr1.WAV',role:'h',cam:2,gain:0,off:0,mute:false,lv:h,ch:1},{name:'Tr2.WAV',role:'g1',cam:3,gain:0,off:0,mute:false,lv:g,ch:1}];trackList();setPace('mid');undo=[];$('paceMsg').textContent='';dirty=false;noProp=false;restoreProject()})();
 }
 
 </script>

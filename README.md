@@ -1,6 +1,6 @@
 # Multicam mobile (Android)
 
-O app de corte multicâmera para podcasts (CP, IF, CPnP, QTAC) empacotado como aplicativo Android (.apk), com o Capacitor.
+O app de corte multicâmera (podcast, YouTube, palestras e eventos) empacotado como aplicativo Android (.apk), com o Capacitor.
 
 ## Como o APK é gerado
 O GitHub compila o app sozinho a cada envio para o branch `main`, usando o arquivo `.github/workflows/gerar-apk.yml`. Não é preciso instalar Android Studio.
@@ -16,9 +16,9 @@ O GitHub compila o app sozinho a cada envio para o branch `main`, usando o arqui
 3. Para atualizar depois, é só baixar o APK novo e instalar por cima. Os dados e ajustes continuam.
 
 ## Tela inicial e projetos
-- **Novo projeto:** nome + estilo (Podcast com modelo IF/CP, YouTube, Corporativo, Eventos). O editor abre com o estilo pronto, só faltam os arquivos.
+- **Novo projeto:** nome + estilo (Podcast com velocidade de corte, YouTube, Corporativo, Eventos, Próprio). O editor abre com o estilo pronto, só faltam os arquivos.
 - **Projetos:** todos os projetos do tablet, com continuar, abrir, renomear e apagar. O app salva sozinho.
-- YouTube alterna as câmeras nas pausas do apresentador (planos de ~12 s). Corporativo e Eventos cobrem palestras e cerimônias; aftermovie com música ainda não.
+- Estilos de corte: Podcast, YouTube (alterna nas pausas, ~12 s), Palestra e Próprio (guarda a sua última configuração; os outros voltam ao padrão a cada projeto).
 
 ## Diferenças em relação à versão web
 - **Salvar no aparelho:** abre o "Salvar como" do Android para escolher a pasta (Downloads, Documentos, SSD/pendrive, Drive…) e o nome do XML.
@@ -27,8 +27,8 @@ O GitHub compila o app sozinho a cada envio para o branch `main`, usando o arqui
 - **Projeto salvo:** o app salva sozinho a cada alteração e ao ir para segundo plano. Ao reabrir, o corte e os ajustes voltam; os arquivos de mídia precisam ser escolhidos de novo para ouvir, assistir ou sincronizar.
 - **S-Log3 Cine para Rec. 709:** mostra as câmeras no monitor com o LUT oficial da Sony `1_SGamut3CineSLog3_To_LC-709` (só na visualização; no Premiere o LUT continua sendo aplicado na edição).
 
-## Finalização e render (modelos Intrigas e Fofocas e Capital Político)
-- **4 · Finalização:** marcar início e fim da conversa no ponto atual, modelo do programa (IF: vinheta com rasgo de papel sobre a conversa e lower thirds Simple Title, nome e depois cargo; CP: vinheta, LT_Minimal com nome e cargo), Final.MOV no fim e prévia dos lower thirds no monitor.
+## Finalização e render
+- **4 · Finalização:** marcar início e fim da conversa, vinheta de abertura e encerramento (vídeos escolhidos por você, como o material bruto), lower thirds com formato, cor e duração ajustáveis, prévia no monitor e posição arrastável.
 - **5 · Exportar vídeo:** render no tablet em MP4 1080p 25 Mbps (H.264 + AAC 320), com o LUT da Sony nas câmeras. Opção 4K e exportação só do áudio (M4A). O arquivo vai para `Filmes/Multicam`.
 - Na primeira vez, o app pede os **arquivos originais** (câmeras e áudios) pelo seletor do Android, para ter acesso a eles durante o render.
 - Use o **teste rápido de 1 minuto** antes do episódio inteiro.

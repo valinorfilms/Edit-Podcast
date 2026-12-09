@@ -582,7 +582,7 @@ const STYLES={
     note:'A sua configuração: guarda o último ritmo, dinamismo e ajuste fino que você usou neste estilo.'},
 };
 // estilos antigos (versões anteriores) viram os novos
-const normStyle=s=>({cp:'podcast',if:'podcast',cpnp:'podcast',qtac:'podcast',cerimonia:'palestra'})[s]||(STYLES[s]?s:'podcast');
+const normStyle=s=>({cerimonia:'palestra'})[s]||(STYLES[s]?s:'podcast');
 // Próprio: lembra a última configuração usada nele (os outros voltam ao padrão a cada projeto)
 const PROP_KEY='mmProprio',PROP_FIELDS=['minShot','hold','thr','maxShot'];
 const loadProp=()=>{try{return JSON.parse(localStorage.getItem(PROP_KEY)||'null')}catch(e){return null}};

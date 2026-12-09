@@ -38,8 +38,10 @@ h1{font-size:clamp(22px,3vw,32px)}h2{font-size:18px;margin-bottom:10px}
 .lt .full{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap}.lt .full button{min-height:40px}
 .bar2{height:10px;background:var(--line);border-radius:5px;overflow:hidden;margin-top:8px}.bar2 i{display:block;height:100%;width:0;background:var(--tally);transition:width .4s}
 .fin .row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.fin .row2 button{width:100%}
-.mon.lut:not(.gl) video{filter:url(#slog3)}
-.mon.lut.gl video{opacity:0}
+.mon.lut:not(.gl) video:not(#vtpl){filter:url(#slog3)}
+.mon.lut.gl video:not(#vtpl){opacity:0}
+#vtpl{z-index:3;background:#000}#vtpl.on{display:block}#tailCv{display:block!important;pointer-events:none;z-index:4}
+#ltPrev.adj{pointer-events:auto;cursor:move;touch-action:none;outline:3px dashed var(--c3);outline-offset:-3px}
 .mon.lut.gl canvas.on{display:block}
 #lutBtn[aria-pressed=true]{background:var(--c2);border-color:var(--c2);color:#fff}
 .proj{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.proj button{min-height:40px}
@@ -109,6 +111,8 @@ body.homeOn{overflow:hidden}
 @media(max-width:560px){.cats{grid-template-columns:1fr}.cat{min-height:0}}
 .back{min-height:44px;padding:0 14px;font-weight:700}
 .pickrow{display:flex;gap:8px;align-items:center}.pickrow .pick{flex:1}.pickrow .clr{min-height:56px;color:var(--tally);border-color:var(--tally)}
+.adjbox{margin-top:8px;padding:12px;border:2px dashed var(--c3);border-radius:10px}
+.gn2{display:grid;grid-template-columns:auto minmax(0,1fr) 56px;gap:8px;align-items:center;margin:8px 0}.gn2 input{min-height:44px;padding:0;accent-color:var(--tally)}.gn2 output{text-align:right;font-weight:600}
 @media(max-width:760px){.deck{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -138,7 +142,7 @@ body.homeOn{overflow:hidden}
    <div class="mon" id="mon">
     <video id="v1" playsinline muted preload="auto"></video><video id="v2" playsinline muted preload="auto"></video><video id="v3" playsinline muted preload="auto"></video><video id="v4" playsinline muted preload="auto"></video>
     <svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="slog3" color-interpolation-filters="sRGB"><feComponentTransfer><feFuncR type="table" tableValues="0.0 0.0 0.0158 0.034 0.0526 0.0792 0.1104 0.1431 0.1783 0.2163 0.2578 0.3033 0.3534 0.4087 0.4699 0.5378 0.613 0.6966 0.7895 0.8906 0.9562 0.9859 0.9966 0.9995 0.9999 1.0 1.0 1.0 1.0 1.0 1.0 1.0 1.0"/><feFuncG type="table" tableValues="0.0 0.0 0.0158 0.034 0.0526 0.0792 0.1104 0.1431 0.1783 0.2163 0.2578 0.3033 0.3534 0.4087 0.4699 0.5378 0.613 0.6966 0.7895 0.8906 0.9562 0.9859 0.9966 0.9995 0.9999 1.0 1.0 1.0 1.0 1.0 1.0 1.0 1.0"/><feFuncB type="table" tableValues="0.0 0.0 0.0158 0.034 0.0526 0.0792 0.1104 0.1431 0.1783 0.2163 0.2578 0.3033 0.3534 0.4087 0.4699 0.5378 0.613 0.6966 0.7895 0.8906 0.9562 0.9859 0.9966 0.9995 0.9999 1.0 1.0 1.0 1.0 1.0 1.0 1.0 1.0"/></feComponentTransfer><feColorMatrix type="saturate" values="1.3"/></filter></svg>
-    <canvas id="lutCv" aria-hidden="true"></canvas><canvas id="ltPrev" width="1920" height="1080" aria-hidden="true"></canvas>
+    <canvas id="lutCv" aria-hidden="true"></canvas><canvas id="ltPrev" width="1920" height="1080" aria-hidden="true"></canvas><video id="vtpl" playsinline preload="auto"></video><canvas id="tailCv" width="1920" height="1080" aria-hidden="true"></canvas>
     <div class="slate" id="slate">CAM 2</div><div class="tc" id="tc">00:00:00</div>
    </div>
    <div class="cams">
@@ -152,6 +156,7 @@ body.homeOn{overflow:hidden}
     <button id="back">−5 s</button><button id="fwd">+5 s</button>
     <button id="undo">Desfazer</button>
     <button id="lutBtn" aria-pressed="false">S-Log3 Cine para Rec. 709</button>
+    <button id="pvIntro">▶ Abertura</button><button id="pvOutro">▶ Encerramento</button>
    </div>
   </div>
   <div class="card stats">
@@ -239,6 +244,13 @@ body.homeOn{overflow:hidden}
    <div class="note" id="inOutTxt" style="margin-top:4px"></div>
    <label>Lower thirds (nome e cargo)</label>
    <div id="lts"></div>
+   <div id="ltAdj" class="adjbox" hidden>
+    <b>Posição: <span id="adjName"></span></b>
+    <div class="note">Arraste o letreiro no monitor para mudar a posição.</div>
+    <div class="gn2"><span>Tamanho</span><input type="range" id="adjSize" min="60" max="160" step="5" value="100"><output id="adjSizeO">100%</output></div>
+    <div class="row2"><button id="adjReset">Posição padrão</button><button id="adjAll">Usar em todos</button></div>
+    <button class="pri" id="adjDone" style="width:100%;margin-top:6px">Pronto</button>
+   </div>
    <div class="row2" style="margin-top:6px"><button id="ltHost">+ Apresentador</button><button id="ltHere">+ No ponto atual</button></div>
   </div>
   <div class="card fin">
@@ -647,8 +659,35 @@ function syncVideo(force){
   $('tc').textContent=fmt(t);document.querySelectorAll('.cam').forEach(b=>b.classList.toggle('live',+b.dataset.c===c));
 }
 let last=0;
-function loop(ts){if(!playing)return;if(!auds.length){vt+=(ts-(last||ts))/1000;if(vt>=dur)playing=false}last=ts;syncVideo(false);drawHead();requestAnimationFrame(loop)}
-$('play').onclick=()=>{playing=!playing;$('play').textContent=playing?'❚❚ Pausar':'▶ Tocar';
+function loop(ts){if(!playing)return;if(!auds.length){vt+=(ts-(last||ts))/1000;if(vt>=dur)playing=false}last=ts;syncVideo(false);drawHead();
+  if(tpl()&&!pv.on&&now()>=edge().t1-.02&&now()<edge().t1+1)playOutro(true);   // chegou ao fim da conversa: entra o encerramento
+  requestAnimationFrame(loop)}
+// prévia do programa: vinheta → conversa (com o final da vinheta por cima) → encerramento
+const pv={on:false,aud:null,tail:null,tailT0:null};
+function tplFiles(){const T=tpl();return T?{intro:`tpl/${T.dir}/vinheta.mp4`,introAudio:`tpl/${T.dir}/vinheta_audio.mp3`,outro:'tpl/cp/final.mp4',outroAudio:'tpl/cp/final_audio.mp3'}:null}
+function stopTpl(){const v=$('vtpl');v.pause();v.classList.remove('on');if(pv.aud&&pv.on){pv.aud.pause()}pv.on=false}
+function tailFrames(){const T=tpl();if(!T||!T.tail)return null;if(pv.tail&&pv.tail.dir===T.tail.dir)return pv.tail;
+  const imgs=[];for(let i=0;i<T.tail.count;i++){const im=new Image();im.src=`tpl/${T.tail.dir}/${String(i).padStart(3,'0')}.webp`;imgs.push(im)}return pv.tail={dir:T.tail.dir,imgs,fps:T.tail.fps}}
+(function tailTick(){const c=$('tailCv'),g=c.getContext('2d');g.clearRect(0,0,1920,1080);
+  const tf=pv.tailT0!=null&&tailFrames();if(tf){const i=Math.floor((now()-pv.tailT0)*tf.fps);if(i>=0&&i<tf.imgs.length&&tf.imgs[i].complete)g.drawImage(tf.imgs[i],0,0,1920,1080);else if(i>=tf.imgs.length||i<-2)pv.tailT0=null}
+  requestAnimationFrame(tailTick)})();
+function playIntro(){
+  const F=tplFiles();if(!F)return msg('Escolha um modelo na seção 4 para ver a vinheta.');
+  if(playing)$('play').click();stopTpl();const {t0}=edge();seek(t0);
+  tailFrames();   // carrega os quadros do rasgo de papel enquanto a vinheta toca
+  const v=$('vtpl');v.src=F.intro;v.currentTime=0;v.classList.add('on');pv.on=true;
+  pv.aud=new Audio(F.introAudio);pv.aud.play().catch(()=>{});v.play().catch(()=>{});
+  v.onended=()=>{v.classList.remove('on');pv.on=false;pv.tailT0=t0;if(!playing)$('play').click()};   // a voz entra no fim da parte opaca
+}
+function playOutro(auto){
+  const F=tplFiles();if(!F)return msg('Escolha um modelo na seção 4 para ver o encerramento.');
+  const {t1}=edge();
+  if(!auto){stopTpl();if(!playing){seek(Math.max(edge().t0,t1-6));$('play').click()}return}   // começa 6 s antes do fim da conversa
+  if(playing)$('play').click();const v=$('vtpl');v.src=F.outro;v.currentTime=0;v.classList.add('on');pv.on=true;
+  pv.aud=new Audio(F.outroAudio);pv.aud.play().catch(()=>{});v.play().catch(()=>{});v.onended=()=>{stopTpl();msg('Fim do programa.')};
+}
+$('pvIntro').onclick=playIntro;$('pvOutro').onclick=()=>playOutro(false);
+$('play').onclick=()=>{if(pv.on&&!playing)stopTpl();playing=!playing;$('play').textContent=playing?'❚❚ Pausar':'▶ Tocar';
   if(playing){last=0;
     try{if(!actx&&auds.length)actx=new (window.AudioContext||window.webkitAudioContext)();
       auds.forEach(a=>{if(!a.g&&actx){const s=actx.createMediaElementSource(a.el);a.g=actx.createGain();if(a.t.sel>=0){const sp=actx.createChannelSplitter(2);s.connect(sp);sp.connect(a.g,a.t.sel)}else s.connect(a.g);a.g.connect(actx.destination)}});
@@ -945,7 +984,7 @@ $('tpl').onchange=()=>{dirty=true;tplChanged(true)};
 try{const v=localStorage.getItem('mmTpl');if(v!=null)$('tpl').value=v}catch(e){}
 // desenho do lower third no estilo do CP (anel azul + nome em Montserrat ExtraBold + cargo em SemiBold)
 function drawIF(g,text,W=1920,H=1080){
-  g.clearRect(0,0,W,H);if(!text)return;
+  if(!text)return;
   g.save();g.font='700 50px Montserrat, sans-serif';const tw=g.measureText(text).width,cx=W/2,cy=Math.round(H*.8685),x0=cx-tw/2-26,x1=cx+tw/2+26;
   g.fillStyle='#3B67DA';g.shadowColor='rgba(0,0,0,.45)';g.shadowBlur=10;
   g.fillRect(x0,cy-46,Math.max(60,tw*.42),7);g.fillRect(x1-Math.max(60,tw*.42),cy+26,Math.max(60,tw*.42),7);
@@ -955,11 +994,14 @@ function drawIF(g,text,W=1920,H=1080){
 }
 // cartões de um lower third no tempo da linha do tempo: IF = nome, depois cargo; CP = um cartão só
 function ltCards(l){const T=tpl();if(!T||!l.name)return[];
-  if(T.lt==='if'){const c=[{t:l.t,d:T.card,text:l.name}];if(l.role)c.push({t:l.t+T.card,d:T.card,text:l.role});return c}
-  return [{t:l.t,d:T.card,lt:l}]}
-function drawCard(g,c){if(c.lt)drawLT(g,c.lt);else drawIF(g,c.text)}
+  if(T.lt==='if'){const c=[{t:l.t,d:T.card,text:l.name,pos:l}];if(l.role)c.push({t:l.t+T.card,d:T.card,text:l.role,pos:l});return c}
+  return [{t:l.t,d:T.card,lt:l,pos:l}]}
+// posição ajustável: x/y em pixels do quadro 1920×1080 e s = tamanho (1 = padrão), em volta do ponto de apoio do letreiro
+const ltAnchor=c=>c.lt?{x:c.lt.side==='R'?1720:200,y:915}:{x:960,y:940};
+function drawCard(g,c){const p=c.pos||{},a=ltAnchor(c),s=p.s||1;g.save();g.translate(a.x+(p.x||0),a.y+(p.y||0));g.scale(s,s);g.translate(-a.x,-a.y);
+  if(c.lt)drawLT(g,c.lt);else drawIF(g,c.text);g.restore()}
 function drawLT(g,lt,W=1920,H=1080){
-  g.clearRect(0,0,W,H);if(!lt||!lt.name)return;
+  if(!lt||!lt.name)return;
   const left=lt.side!=='R',cx=left?132:W-132,cy=902,tx=left?200:W-200;
   g.save();g.shadowColor='rgba(9,74,204,.65)';g.shadowBlur=22;g.strokeStyle='#094ACC';g.lineWidth=12;
   g.beginPath();g.arc(cx,cy,33,0,Math.PI*2);g.stroke();g.restore();
@@ -969,8 +1011,10 @@ function drawLT(g,lt,W=1920,H=1080){
   g.restore();
 }
 const cardPng=cd=>{const c=document.createElement('canvas');c.width=1920;c.height=1080;drawCard(c.getContext('2d'),cd);return c.toDataURL('image/png')};
+let adjIdx=-1;
 function drawLtPrev(){
-  const c=$('ltPrev'),g=c.getContext('2d');g.clearRect(0,0,1920,1080);if(!tpl())return;
+  const c=$('ltPrev'),g=c.getContext('2d');g.clearRect(0,0,1920,1080);if(!tpl()||$('vtpl').classList.contains('on'))return;
+  if(adjIdx>=0&&lts[adjIdx]){const cd=ltCards(lts[adjIdx])[0];if(cd)drawCard(g,cd);return}   // ajustando: mostra fixo
   const t=now(),cd=lts.flatMap(ltCards).find(k=>t>=k.t&&t<k.t+k.d);if(!cd)return;
   const a=Math.max(0,Math.min(1,(t-cd.t)/.3,(cd.t+cd.d-t)/.3));g.globalAlpha=a;drawCard(g,cd);g.globalAlpha=1;
 }
@@ -981,12 +1025,27 @@ function ltList(){
     <label>Cargo<input data-lt="${i}" data-k="role" value="${esc(l.role||'')}"></label>
     <label>Lado<select data-lt="${i}" data-k="side"><option value="L">Esquerda</option><option value="R">Direita</option></select></label>
     <label>Entra em<input data-lt="${i}" data-k="t" value="${fmtMS(l.t)}" inputmode="decimal"></label>
-    <div class="full"><button data-go="${i}">Ver</button><button data-del="${i}">Remover</button></div></div>`).join(''):'<div class="note">Nenhum lower third ainda.</div>';
+    <div class="full"><button data-go="${i}">Ver</button><button data-adj="${i}">Posição</button><button data-del="${i}">Remover</button></div></div>`).join(''):'<div class="note">Nenhum lower third ainda.</div>';
   $('lts').querySelectorAll('[data-lt]').forEach(el=>{const l=lts[el.dataset.lt],k=el.dataset.k;if(k==='side')el.value=l.side||'L';
     el.onchange=()=>{l[k]=k==='t'?(parseT(String(el.value).replace(',','.'))??l.t):el.value;dirty=true;if(k==='t')ltList()}});
   $('lts').querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>seek(lts[b.dataset.go].t+.5));
-  $('lts').querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{lts.splice(+b.dataset.del,1);dirty=true;ltList()});
+  $('lts').querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{lts.splice(+b.dataset.del,1);dirty=true;endAdj();ltList()});
+  $('lts').querySelectorAll('[data-adj]').forEach(b=>b.onclick=()=>startAdj(+b.dataset.adj));
 }
+// ajuste de posição: arrastar o letreiro no monitor e mudar o tamanho
+function startAdj(i){adjIdx=i;const l=lts[i];if(!l)return;if(playing)$('play').click();seek(l.t+.5);
+  $('ltPrev').classList.add('adj');$('ltAdj').hidden=false;$('adjSize').value=Math.round((l.s||1)*100);$('adjSizeO').textContent=$('adjSize').value+'%';
+  $('adjName').textContent=l.name||'lower third';$('mon').scrollIntoView({behavior:'smooth',block:'center'})}
+function endAdj(){adjIdx=-1;$('ltPrev').classList.remove('adj');$('ltAdj').hidden=true}
+{let drag=null;const cv=$('ltPrev');
+  cv.addEventListener('pointerdown',e=>{if(adjIdx<0)return;const l=lts[adjIdx];drag={x:e.clientX,y:e.clientY,ox:l.x||0,oy:l.y||0};cv.setPointerCapture(e.pointerId);e.preventDefault()});
+  cv.addEventListener('pointermove',e=>{if(!drag||adjIdx<0)return;const k=1920/cv.clientWidth,l=lts[adjIdx];
+    l.x=Math.round(drag.ox+(e.clientX-drag.x)*k);l.y=Math.round(drag.oy+(e.clientY-drag.y)*k);dirty=true});
+  cv.addEventListener('pointerup',()=>drag=null);cv.addEventListener('pointercancel',()=>drag=null);}
+$('adjSize').oninput=()=>{const l=lts[adjIdx];if(!l)return;l.s=+$('adjSize').value/100;$('adjSizeO').textContent=$('adjSize').value+'%';dirty=true};
+$('adjReset').onclick=()=>{const l=lts[adjIdx];if(!l)return;l.x=0;l.y=0;l.s=1;$('adjSize').value=100;$('adjSizeO').textContent='100%';dirty=true};
+$('adjAll').onclick=()=>{const l=lts[adjIdx];if(!l)return;lts.forEach(o=>{o.x=l.x||0;o.y=l.y||0;o.s=l.s||1});dirty=true;msg('Mesma posição e tamanho aplicados a todos os lower thirds.')};
+$('adjDone').onclick=endAdj;
 $('ltHost').onclick=()=>{const T=tpl()||TPL.cp,{t0}=edge(),t=t0+T.host.at;lts.push({name:T.host.name,role:T.host.role,side:'L',t});lts.sort((a,b)=>a.t-b.t);dirty=true;ltList();seek(t+.5)};
 $('ltHere').onclick=()=>{lts.push({name:'',role:'',side:'L',t:now()});lts.sort((a,b)=>a.t-b.t);dirty=true;ltList();msg('Lower third adicionado em '+fmtMS(now())+'. Preencha nome e cargo.')};
 
@@ -1014,9 +1073,9 @@ function buildJob(audioOnly,testSec){
   const d=new Date(),z=n=>String(n).padStart(2,'0'),stamp=`${d.getFullYear()}${z(d.getMonth()+1)}${z(d.getDate())}_${z(d.getHours())}${z(d.getMinutes())}`;
   const base=(($('base').value||'').split(/[\\/]/).pop()||(T?T.dir.toUpperCase():'Multicam')).replace(/[^\w.-]+/g,'_');
   return {name:`${base}_${testSec?'TESTE_':''}${stamp}.${audioOnly?'m4a':'mp4'}`,audioOnly,width:k4?3840:1920,height:k4?2160:1080,bitrate:k4?50e6:25e6,lut:$('rLut').checked,
-    introUs:Math.round(intro*1e6),introVideo:T?`asset:///${T.dir}/vinheta.mp4`:'',introAudio:T?`asset:///${T.dir}/vinheta_audio.m4a`:'',
-    outroVideo:T?'asset:///cp/final.mp4':'',outroAudio:T?'asset:///cp/final_audio.m4a':'',clips,audios,overlays,
-    tail:T&&T.tail?{dir:T.tail.dir,count:T.tail.count,fps:T.tail.fps,startUs:Math.round(intro*1e6)}:null};
+    introUs:Math.round(intro*1e6),introVideo:T?`asset:///public/tpl/${T.dir}/vinheta.mp4`:'',introAudio:T?`asset:///public/tpl/${T.dir}/vinheta_audio.mp3`:'',
+    outroVideo:T?'asset:///public/tpl/cp/final.mp4':'',outroAudio:T?'asset:///public/tpl/cp/final_audio.mp3':'',clips,audios,overlays,
+    tail:T&&T.tail?{dir:'public/tpl/'+T.tail.dir,count:T.tail.count,fps:T.tail.fps,startUs:Math.round(intro*1e6)}:null};
 }
 let rendering=false,rStart=0;
 async function doRender(audioOnly,testSec){

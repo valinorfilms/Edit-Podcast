@@ -65,6 +65,14 @@ button:disabled{opacity:.5}
 .big{font:700 34px "Inter Tight",Inter,sans-serif;font-variant-numeric:tabular-nums}
 .tl{margin-top:12px}
 .scroll{overflow-x:auto;border-radius:8px;background:var(--bg)}
+.tlw{display:grid;grid-template-columns:92px minmax(0,1fr);gap:0;border-radius:8px;overflow:hidden;background:var(--bg)}
+.tlw .scroll{border-radius:0}
+.tlh{position:relative;border-right:1px solid var(--line);background:var(--card,transparent)}
+.tlh .lb{position:absolute;left:0;right:0;display:flex;align-items:center;gap:6px;padding:0 6px;font-size:12px;line-height:1.15;overflow:hidden;border-bottom:1px solid var(--line)}
+.tlh .lb b{font-size:11px;min-width:22px;text-align:center;border-radius:4px;padding:2px 0;color:#fff}
+.tlh .lb span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tlh button.lb{min-height:0;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;text-align:left;font:inherit;font-size:12px;color:inherit;cursor:pointer}
+.tlh .lb.off{opacity:.45}.tlh .lb.off span{text-decoration:line-through}
 canvas{display:block;touch-action:pan-x}
 .zoom{display:flex;gap:6px;align-items:center}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-top:12px}
@@ -84,7 +92,7 @@ textarea{width:100%;height:90px;font:12px monospace;background:var(--bg);color:v
 .pace b{font:700 17px "Inter Tight",Inter,sans-serif}.pace small{font:400 12px Inter,sans-serif;color:var(--mut)}
 .pace button.sel{background:var(--tally);border-color:var(--tally);color:#fff}.pace button.sel small{color:#fff}
 details{margin-top:10px;border-top:1px solid var(--line);padding-top:6px}summary{min-height:44px;display:flex;align-items:center;font-weight:600;cursor:pointer}
-.layers{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.layers[hidden]{display:none}.layers{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
 .ly{min-height:40px;padding:0 12px;display:inline-flex;align-items:center;gap:6px;font-size:14px}.ly i{width:10px;height:10px;border-radius:50%}
 .ly.off{opacity:.5;text-decoration:line-through}
 .trk .del{min-height:40px;padding:0 12px;font-size:14px;color:var(--tally);border-color:var(--tally)}
@@ -174,9 +182,9 @@ body.homeOn{overflow:hidden}
  <div class="card tl">
   <div class="top" style="margin:0 0 8px"><h2 style="margin:0">Linha do tempo</h2>
    <div class="zoom"><span class="note">Zoom</span><button data-z="1">1×</button><button data-z="4">4×</button><button data-z="16">16×</button></div></div>
-  <div class="layers" id="layers" aria-label="Camadas de áudio"></div>
-  <div class="scroll" id="sc"><canvas id="cv"></canvas></div>
-  <div class="note" style="margin-top:6px">Toque na linha do tempo para ir até o ponto. Com o vídeo parado ou tocando, toque numa câmera para cortar ali.</div>
+  <div class="layers" id="layers" aria-label="Camadas de áudio" hidden></div>
+  <div class="tlw"><div class="tlh" id="tlh"></div><div class="scroll" id="sc"><canvas id="cv"></canvas></div></div>
+  <div class="note" style="margin-top:6px">Cada câmera tem a sua camada, como no Premiere: o trecho colorido é a câmera que aparece, os trechos apagados são as câmeras desabilitadas naquele corte. Toque para ir até o ponto; toque duas vezes num trecho apagado para usar aquela câmera nele. Toque no nome de um áudio para silenciar.</div>
  </div>
 
  <div class="grid">
@@ -649,7 +657,7 @@ function buildAudio(){
 }
 const db2lin=g=>10**(g/20);
 function applyGains(){auds.forEach(a=>{const v=a.t.mute?0:db2lin(a.t.gain);if(a.g)a.g.gain.value=v;else a.el.volume=Math.min(1,v)});layers()}
-function layers(){
+function layers(){tlHead();
   $('layers').innerHTML=tracks.map((t,i)=>`<button class="ly${t.mute?' off':''}" data-m="${i}" aria-pressed="${!t.mute}"><i style="background:${t.role==='x'?COL[1]:COL[t.cam]||COL[1]}"></i>${t.mute?'🔇':'🔊'} ${esc(ROLES[t.role][0])}</button>`).join('')+(tracks.some(t=>t.mute)?'<button class="ly" id="allOn">Ouvir todas</button>':'');
   $('layers').querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{const t=tracks[b.dataset.m];t.mute=!t.mute;applyGains();draw();dirty=true});
   const a=$('allOn');if(a)a.onclick=()=>{tracks.forEach(t=>t.mute=false);applyGains();draw()};
@@ -698,26 +706,63 @@ $('back').onclick=()=>seek(now()-5);$('fwd').onclick=()=>seek(now()+5);
 
 // ---------- desenho ----------
 const cv=$('cv'),sc=$('sc');
+// linha do tempo estilo Premiere: uma camada por câmera (V1 embaixo), cortes nos mesmos pontos,
+// só a câmera ativa colorida; as outras aparecem apagadas (desabilitadas) naquele trecho
+const TL={ru:22,vh:34,gap:8,ah:30};
+function tlCams(){const s=new Set([1,2,3]);if(vfiles[4]||(vnames[4]&&vnames[4]!=='C0001.MP4')||cuts.some(k=>k.cam===4))s.add(4);return [...s].sort((a,b)=>b-a)}
+function tlRows(){const cs=tlCams(),rows=[];let y=TL.ru;
+  cs.forEach(c=>{rows.push({k:'v',c,y,h:TL.vh});y+=TL.vh});y+=TL.gap;
+  tracks.forEach((t,j)=>{rows.push({k:'a',j,y,h:TL.ah});y+=TL.ah});return {rows,H:y+4}}
+const camWho=c=>{if(c===1)return 'Aberto';const n=tracks.filter(t=>t.role!=='x'&&t.cam===c).map(t=>ROLES[t.role][0]);return esc(n.join(', ')||(c===4?'Extra':'—'))};
+function tlHead(){const h=$('tlh');if(!h)return;const {rows,H}=tlRows();h.style.height=H+'px';
+  h.innerHTML=`<div class="lb" style="top:0;height:${TL.ru}px;color:var(--mut)"><span>Trilhas</span></div>`+rows.map(r=>r.k==='v'
+    ?`<div class="lb" style="top:${r.y}px;height:${r.h}px"><b style="background:${COL[r.c]}">V${r.c}</b><span>Cam0${r.c}<br><small style="color:var(--mut)">${camWho(r.c)}</small></span></div>`
+    :(t=>`<button class="lb${t.mute?' off':''}" data-tm="${r.j}" style="top:${r.y}px;height:${r.h}px" aria-pressed="${!t.mute}" aria-label="${t.mute?'Ativar':'Silenciar'} ${esc(ROLES[t.role][0])}"><b style="background:${t.role==='x'?COL[1]:COL[t.cam]||COL[1]}">A${r.j+1}</b><span>${t.mute?'🔇':'🔊'} ${esc(ROLES[t.role][0])}</span></button>`)(tracks[r.j])).join('');
+  h.querySelectorAll('[data-tm]').forEach(b=>b.onclick=()=>{const t=tracks[b.dataset.tm];t.mute=!t.mute;applyGains();draw();dirty=true})}
 function draw(){
-  const W=Math.min(32000,sc.clientWidth*zoom),H=60+tracks.length*34,r=devicePixelRatio||1;
-  cv.width=W*r;cv.height=H*r;cv.style.width=W+'px';cv.style.height=H+'px';
+  const {rows,H}=tlRows(),W=Math.min(32000,sc.clientWidth*zoom),r=devicePixelRatio||1;
+  cv.width=W*r;cv.height=H*r;cv.style.width=W+'px';cv.style.height=H+'px';tlHead();
   const g=cv.getContext('2d');g.scale(r,r);g.clearRect(0,0,W,H);if(!dur)return;
-  const x=t=>t/dur*W, ink=getComputedStyle(document.body).color;
-  for(let i=0;i<cuts.length-1;i++){if(!cuts[i].cam)continue;g.fillStyle=COL[cuts[i].cam];g.fillRect(x(cuts[i].t),18,Math.max(1,x(cuts[i+1].t)-x(cuts[i].t)),30)}
-  g.fillStyle=ink;g.font='12px Inter,sans-serif';const step=[60,300,600,1200].find(s=>W/(dur/s)>70)||1800;
-  for(let t=0;t<dur;t+=step)g.fillText(fmt(t).slice(3),x(t)+3,12);
+  const x=t=>t/dur*W, ink=getComputedStyle(document.body).color, line=getComputedStyle(document.body).getPropertyValue('--line')||'#888';
+  // régua
+  g.fillStyle=ink;g.font='11px Inter,sans-serif';const step=[10,30,60,300,600,1200].find(s=>W/(dur/s)>70)||1800;
+  g.globalAlpha=.6;for(let t=0;t<dur;t+=step){g.fillRect(x(t),TL.ru-6,1,6);g.fillText(fmt(t).replace(/^00:/,''),x(t)+3,12)}g.globalAlpha=1;
+  // camadas das câmeras
+  const segs=[];for(let i=0;i<cuts.length-1;i++)segs.push({a:cuts[i].t,b:cuts[i+1].t,cam:cuts[i].cam});
+  rows.filter(q=>q.k==='v').forEach(q=>{const y0=q.y+3,hh=q.h-6;
+    g.fillStyle=ink;g.globalAlpha=.04;g.fillRect(0,q.y,W,q.h);g.globalAlpha=1;
+    segs.forEach(sg=>{if(!sg.cam)return;const xa=x(sg.a),w=Math.max(1,x(sg.b)-xa),on=sg.cam===q.c;
+      if(on){g.fillStyle=q.c===1?'#5c6875':COL[q.c];g.globalAlpha=.95;g.fillRect(xa,y0,w,hh);g.globalAlpha=1;
+        if(w>46){g.fillStyle='#fff';g.font='600 11px Inter,sans-serif';g.save();g.beginPath();g.rect(xa,y0,w-2,hh);g.clip();g.fillText('Cam0'+q.c,xa+5,y0+hh/2+4);g.restore()}}
+      else{g.fillStyle=ink;g.globalAlpha=.035;g.fillRect(xa,y0,w,hh);g.globalAlpha=.2;g.strokeStyle=ink;g.lineWidth=1;if(w>3)g.strokeRect(xa+.5,y0+.5,w-1,hh-1);g.globalAlpha=1}
+      // ponto de corte (borda escura em todas as camadas)
+      g.fillStyle='rgba(0,0,0,.55)';g.fillRect(xa,y0,1,hh)})});
+  // faixas de áudio
   const N=Math.round(dur/HOP);
-  tracks.forEach((tr,j)=>{const y=60+j*34,n=Math.min(N,Math.floor(W)),gl=tr.gain||0;
-    g.fillStyle=ink;g.globalAlpha=tr.mute?.35:.7;g.fillText(ROLES[tr.role][0]+' · '+tr.name+(gl?` · ${gl>0?'+':''}${gl} dB`:'')+(tr.mute?' · mudo':''),4,y+10);
-    g.fillStyle=tr.role==='x'?COL[1]:COL[tr.cam]||COL[1];g.globalAlpha=tr.mute?.2:.85;
+  rows.filter(q=>q.k==='a').forEach(q=>{const tr=tracks[q.j],n=Math.min(N,Math.floor(W)),gl=tr.gain||0,y=q.y;
+    g.fillStyle=ink;g.globalAlpha=.04;g.fillRect(0,y,W,q.h);
+    g.fillStyle=tr.role==='x'?COL[1]:COL[tr.cam]||COL[1];g.globalAlpha=tr.mute?.2:.8;
+    const mid=y+q.h/2;
     for(let p=0;p<n;p++){const a=Math.floor(p/n*N),b=Math.max(a+1,Math.floor((p+1)/n*N));let m=-120;for(let i=a;i<b;i++){const v=lvAt(tr,i);if(v>m)m=v}
-      const hgt=Math.max(0,Math.min(1,(m+gl+60)/60))*20;g.fillRect(p*W/n,y+32-hgt,Math.max(1,W/n),hgt)}g.globalAlpha=1});
+      const hgt=Math.max(0,Math.min(1,(m+gl+60)/60))*(q.h-6);g.fillRect(p*W/n,mid-hgt/2,Math.max(1,W/n),Math.max(.5,hgt))}g.globalAlpha=1});
+  // fora da edição (antes do início e depois do fim): escurecido
+  const {t0,t1}=edge();g.fillStyle='rgba(0,0,0,.45)';
+  if(t0>0)g.fillRect(0,TL.ru,x(t0),H-TL.ru);if(t1<dur)g.fillRect(x(t1),TL.ru,W-x(t1),H-TL.ru);
+  g.fillStyle=getComputedStyle(document.body).getPropertyValue('--tally')||'#e8251a';
+  if(t0>0)g.fillRect(x(t0)-1,0,2,TL.ru);if(t1<dur)g.fillRect(x(t1)-1,0,2,TL.ru);
   drawHead();
 }
 function drawHead(){let h=$('head');
   if(!h){h=document.createElement('div');h.id='head';h.style.cssText='position:absolute;top:0;width:2px;background:var(--tally);pointer-events:none';sc.style.position='relative';sc.appendChild(h)}
   const W=parseFloat(cv.style.width)||0;h.style.left=(dur?now()/dur*W:0)+'px';h.style.height=cv.style.height}
-cv.onclick=e=>{const b=cv.getBoundingClientRect();seek((e.clientX-b.left)/b.width*dur)};
+let lastTap={t:0,x:0,y:0};
+cv.onclick=e=>{const b=cv.getBoundingClientRect(),px=e.clientX-b.left,py=e.clientY-b.top,t=px/b.width*dur,nowMs=Date.now();
+  const dbl=nowMs-lastTap.t<400&&Math.abs(px-lastTap.x)<24&&Math.abs(py-lastTap.y)<20;lastTap={t:nowMs,x:px,y:py};
+  if(dbl){const q=tlRows().rows.find(r=>r.k==='v'&&py>=r.y&&py<r.y+r.h);
+    if(q){const i=cuts.findIndex((k,j)=>j<cuts.length-1&&k.t<=t&&cuts[j+1].t>t);
+      if(i>=0&&cuts[i].cam&&cuts[i].cam!==q.c){undo.push(JSON.stringify(cuts));cuts[i].cam=q.c;
+        cuts=cuts.filter((k,j)=>j===0||k.cam===0||k.cam!==cuts[j-1].cam);dirty=true;render();msg('Trecho agora na Cam0'+q.c+'.');return}}}
+  seek(t)};
 document.querySelectorAll('[data-z]').forEach(b=>b.onclick=()=>{const t=now();zoom=+b.dataset.z;draw();sc.scrollLeft=t/dur*cv.clientWidth-sc.clientWidth/2});
 const ro=new ResizeObserver(()=>draw());ro.observe(sc);
 

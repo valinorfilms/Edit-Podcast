@@ -25,7 +25,10 @@ import androidx.media3.common.audio.ChannelMixingMatrix;
 import androidx.media3.effect.BitmapOverlay;
 import androidx.media3.effect.OverlayEffect;
 import androidx.media3.common.OverlaySettings;
+import androidx.media3.effect.MatrixTransformation;
 import androidx.media3.effect.Presentation;
+import androidx.media3.common.util.Size;
+import android.graphics.Matrix;
 import androidx.media3.effect.SingleColorLut;
 import androidx.media3.effect.StaticOverlaySettings;
 import androidx.media3.transformer.AudioEncoderSettings;
@@ -282,6 +285,8 @@ public class RenderPlugin extends Plugin {
         JSONObject c = clips.getJSONObject(i);
         List<Effect> fx = new ArrayList<>();
         if (lut != null) fx.add(lut);
+        JSONObject tf = c.optJSONObject("tf");
+        if (tf != null) fx.add(new Framing((float) tf.optDouble("s", 100), (float) tf.optDouble("r", 0), (float) tf.optDouble("x", 0), (float) tf.optDouble("y", 0)));
         fx.add(pres);
         video.add(videoItem(Uri.parse(c.getString("uri")), c.getLong("startUs"), c.getLong("endUs"), fx));
       }
@@ -538,6 +543,29 @@ public class RenderPlugin extends Plugin {
         }
       }
       return curBm;
+    }
+  }
+
+  /**
+   * Enquadramento do trecho, igual à prévia (CSS translate → rotate → scale, origem no centro):
+   * zoom em %, rotação em graus (positivo = horário), posição em % da largura/altura do quadro.
+   * O quadro de saída mantém o tamanho; o que sai da tela é cortado, o que falta fica preto.
+   */
+  private static final class Framing implements MatrixTransformation {
+    private final float s, r, x, y;
+    private float a = 16f / 9f;
+    Framing(float s, float r, float x, float y) { this.s = s / 100f; this.r = r; this.x = x / 100f; this.y = y / 100f; }
+    @Override
+    public Size configure(int w, int h) { a = h > 0 ? (float) w / h : 1f; return new Size(w, h); }
+    @Override
+    public Matrix getMatrix(long presentationTimeUs) {
+      Matrix m = new Matrix();
+      m.postScale(s, s);
+      m.postScale(a, 1f);      // NDC → unidades quadradas para girar sem deformar
+      m.postRotate(-r);        // NDC tem y para cima: horário na tela = negativo aqui
+      m.postScale(1f / a, 1f);
+      m.postTranslate(2f * x, -2f * y);
+      return m;
     }
   }
 

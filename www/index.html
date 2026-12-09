@@ -77,6 +77,11 @@ button:disabled{opacity:.5}
 .clipbar .ct{font-size:14px;font-weight:600}.clipbar .row3{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .clipbar .row3 span{font-size:13px;color:var(--mut);margin-right:2px}
 .clipbar button{min-height:42px;padding:0 12px;font-size:14px}.clipbar button.on{color:#fff;border-color:transparent}
+.clipbar .tfp{display:grid;gap:6px;border-top:1px solid var(--line);padding-top:8px}
+.clipbar .tfs{display:grid;grid-template-columns:78px minmax(0,1fr) 70px 14px;gap:8px;align-items:center;font-size:13px}
+.clipbar .tfs input[type=range]{min-height:40px;padding:0;accent-color:var(--tally)}.clipbar .tfs input[type=number]{min-height:38px;padding:0 6px}
+.clipbar .tfs em{font-style:normal;color:var(--mut)}
+.clipbar button[aria-checked=true]{background:var(--ink,#222);color:var(--bg,#fff)}
 .clipbar .tr{display:grid;grid-template-columns:auto repeat(4,minmax(0,1fr));gap:6px;align-items:center}
 #cv{touch-action:pan-x pan-y}.tlh .lb.off span{text-decoration:line-through}
 canvas{display:block;touch-action:pan-x}
@@ -195,6 +200,16 @@ body.homeOn{overflow:hidden}
    <div class="row3" id="clipCams"></div>
    <div class="tr"><span class="note">Início</span><button data-nd="a,-1">−1 s</button><button data-nd="a,-0.2">−0,2 s</button><button data-nd="a,0.2">+0,2 s</button><button data-nd="a,1">+1 s</button></div>
    <div class="tr"><span class="note">Fim</span><button data-nd="b,-1">−1 s</button><button data-nd="b,-0.2">−0,2 s</button><button data-nd="b,0.2">+0,2 s</button><button data-nd="b,1">+1 s</button></div>
+   <div class="tfp">
+    <div class="ct" style="font-size:13px">Enquadramento: zoom, rotação e posição</div>
+    <div class="row3" role="radiogroup" aria-label="Aplicar em"><span>Aplicar em:</span><button id="tfClip" role="radio">Só este trecho</button><button id="tfTrack" role="radio">Toda a Cam02</button></div>
+    <div class="note" id="tfNote"></div>
+    <div class="tfs"><span>Zoom</span><input type="range" id="tfS" min="50" max="300" step="1"><input type="number" id="tfSn" min="50" max="300" step="1" aria-label="Zoom em %"><em>%</em></div>
+    <div class="tfs"><span>Rotação</span><input type="range" id="tfR" min="-180" max="180" step="0.5"><input type="number" id="tfRn" min="-180" max="180" step="0.5" aria-label="Rotação em graus"><em>°</em></div>
+    <div class="tfs"><span>Horizontal</span><input type="range" id="tfX" min="-50" max="50" step="0.5"><input type="number" id="tfXn" min="-50" max="50" step="0.5" aria-label="Posição horizontal em %"><em>%</em></div>
+    <div class="tfs"><span>Vertical</span><input type="range" id="tfY" min="-50" max="50" step="0.5"><input type="number" id="tfYn" min="-50" max="50" step="0.5" aria-label="Posição vertical em %"><em>%</em></div>
+    <div class="row3"><button id="tfReset">Redefinir</button><button id="tfCopy" hidden>Usar o da câmera neste trecho</button><span id="tfHint"></span></div>
+   </div>
    <div class="row3"><button id="clipSplit">Dividir no cursor</button><button id="clipMerge">Juntar com o anterior</button><button id="clipClose">Fechar</button></div>
   </div>
   <div class="note" style="margin-top:6px">Cada câmera tem a sua camada, como no Premiere: o trecho colorido é a câmera que aparece, os apagados são as câmeras desabilitadas naquele corte. Toque num trecho para selecionar: dá para habilitar outra câmera, mudar o tamanho arrastando as alças nas bordas (ou com os botões) e dividir. Toque duas vezes num trecho apagado para habilitá-lo direto. Toque no nome de um áudio para silenciar.</div>
@@ -299,6 +314,9 @@ body.homeOn{overflow:hidden}
 const $=id=>document.getElementById(id);
 const HOP=0.1, FH=0.01, SYNC_SEC=600, COL={1:'#8a96a3',2:'#3d8bfd',3:'#f29f3a',4:'#3fae6a'}, CAMS=[1,2,3,4];
 let tracks=[], dur=0, cuts=[], undo=[], zoom=1, playing=false, demo=true;
+// enquadramento: por câmera (track inteira) e, se o trecho tiver o seu, cuts[i].tf manda
+let camTf={};const TF0={s:100,r:0,x:0,y:0};
+const isTf0=f=>!f||(f.s===100&&!f.r&&!f.x&&!f.y);
 const vids={1:$('v1'),2:$('v2'),3:$('v3'),4:$('v4')}, vnames={1:'C0001.MP4',2:'C0001.MP4',3:'C0001.MP4',4:'C0001.MP4'}, vfiles={};
 const fmt=s=>{s=Math.max(0,s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=Math.floor(s%60);return [h,m,x].map(n=>String(n).padStart(2,'0')).join(':')};
 const parseT=v=>{if(!v.trim())return null;const p=v.split(':').map(Number);return p.length>1?p[0]*60+p[1]:p[0]};
@@ -653,6 +671,8 @@ let deb=0;
 ['tIn','tOut','minShot','hold','thr','maxShot'].forEach(id=>{const f=()=>{clearTimeout(deb);deb=setTimeout(()=>{pace=null;document.querySelectorAll('.dyn button').forEach(b=>b.classList.toggle('sel',+b.dataset.v===num('maxShot')));document.querySelectorAll('.pace button[data-p]').forEach(b=>b.classList.remove('sel'));saveCfg();autoCut();saveProp()},500)};$(id).addEventListener('input',f);$(id).addEventListener('change',f)});
 
 // ---------- edição manual ----------
+function segAt(t){for(let j=0;j<cuts.length-1;j++)if(cuts[j].t<=t&&cuts[j+1].t>t)return j;return -1}
+function tfAt(t){const j=segAt(t);if(j<0||!cuts[j].cam)return TF0;return cuts[j].tf||camTf[cuts[j].cam]||TF0}
 function camAt(t){let c=1;for(const k of cuts){if(k.t<=t)c=k.cam||c;else break}return c}
 function setCam(c){
   const t=now();undo.push(JSON.stringify(cuts));
@@ -679,6 +699,8 @@ const now=()=>auds.length?auds[0].el.currentTime-auds[0].t.off:vt;
 function seek(t){t=Math.max(0,Math.min(dur,t));if(auds.length)auds.forEach(a=>a.el.currentTime=Math.max(0,t+a.t.off));else vt=t;syncVideo(true);render()}
 function syncVideo(force){
   const t=now(),c=camAt(t),off=+$('o'+c).value||0;
+  const tf=tfAt(t),css=isTf0(tf)?'':`translate(${tf.x}%,${tf.y}%) rotate(${tf.r}deg) scale(${tf.s/100})`;
+  vids[c].style.transform=css;$('lutCv').style.transform=css;
   for(const k in vids){const v=vids[k];const on=+k===c&&v.src;v.classList.toggle('on',!!on);
     if(on){if(force||Math.abs(v.currentTime-(t+off))>.3)v.currentTime=Math.max(0,t+off);if(playing&&v.paused)v.play().catch(()=>{})}else if(!v.paused)v.pause()}
   if(playing)auds.slice(1).forEach(a=>{const w=t+a.t.off;if(w>=0&&Math.abs(a.el.currentTime-w)>.12)a.el.currentTime=w});
@@ -729,7 +751,7 @@ function tlRows(){const cs=tlCams(),rows=[];let y=TL.ru;
 const camWho=c=>{if(c===1)return 'Aberto';const n=tracks.filter(t=>t.role!=='x'&&t.cam===c).map(t=>ROLES[t.role][0]);return esc(n.join(', ')||(c===4?'Extra':'—'))};
 function tlHead(){const h=$('tlh');if(!h)return;const {rows,H}=tlRows();h.style.height=H+'px';
   h.innerHTML=`<div class="lb" style="top:0;height:${TL.ru}px;color:var(--mut)"><span>Trilhas</span></div>`+rows.map(r=>r.k==='v'
-    ?`<div class="lb" style="top:${r.y}px;height:${r.h}px"><b style="background:${COL[r.c]}">V${r.c}</b><span>Cam0${r.c}<br><small style="color:var(--mut)">${camWho(r.c)}</small></span></div>`
+    ?`<div class="lb" style="top:${r.y}px;height:${r.h}px"><b style="background:${COL[r.c]}">V${r.c}</b><span>Cam0${r.c}${isTf0(camTf[r.c])?'':' ⤢'}<br><small style="color:var(--mut)">${camWho(r.c)}</small></span></div>`
     :(t=>`<button class="lb${t.mute?' off':''}" data-tm="${r.j}" style="top:${r.y}px;height:${r.h}px" aria-pressed="${!t.mute}" aria-label="${t.mute?'Ativar':'Silenciar'} ${esc(ROLES[t.role][0])}"><b style="background:${t.role==='x'?COL[1]:COL[t.cam]||COL[1]}">A${r.j+1}</b><span>${t.mute?'🔇':'🔊'} ${esc(ROLES[t.role][0])}</span></button>`)(tracks[r.j])).join('');
   h.querySelectorAll('[data-tm]').forEach(b=>b.onclick=()=>{const t=tracks[b.dataset.tm];t.mute=!t.mute;applyGains();draw();dirty=true})}
 function draw(){
@@ -741,12 +763,14 @@ function draw(){
   g.fillStyle=ink;g.font='11px Inter,sans-serif';const step=[10,30,60,300,600,1200].find(s=>W/(dur/s)>70)||1800;
   g.globalAlpha=.6;for(let t=0;t<dur;t+=step){g.fillRect(x(t),TL.ru-6,1,6);g.fillText(fmt(t).replace(/^00:/,''),x(t)+3,12)}g.globalAlpha=1;
   // camadas das câmeras
-  const segs=[];for(let i=0;i<cuts.length-1;i++)segs.push({a:cuts[i].t,b:cuts[i+1].t,cam:cuts[i].cam});
+  const segs=[];for(let i=0;i<cuts.length-1;i++)segs.push({a:cuts[i].t,b:cuts[i+1].t,cam:cuts[i].cam,tf:cuts[i].tf});
   rows.filter(q=>q.k==='v').forEach(q=>{const y0=q.y+3,hh=q.h-6;
     g.fillStyle=ink;g.globalAlpha=.04;g.fillRect(0,q.y,W,q.h);g.globalAlpha=1;
     segs.forEach(sg=>{if(!sg.cam)return;const xa=x(sg.a),w=Math.max(1,x(sg.b)-xa),on=sg.cam===q.c;
       if(on){g.fillStyle=q.c===1?'#5c6875':COL[q.c];g.globalAlpha=.95;g.fillRect(xa,y0,w,hh);g.globalAlpha=1;
-        if(w>46){g.fillStyle='#fff';g.font='600 11px Inter,sans-serif';g.save();g.beginPath();g.rect(xa,y0,w-2,hh);g.clip();g.fillText('Cam0'+q.c,xa+5,y0+hh/2+4);g.restore()}}
+        const own=sg.tf&&!isTf0(sg.tf),trk=!isTf0(camTf[q.c]);
+        if(w>46){g.fillStyle='#fff';g.font='600 11px Inter,sans-serif';g.save();g.beginPath();g.rect(xa,y0,w-2,hh);g.clip();g.fillText('Cam0'+q.c+(own?' ⤢':trk?' ·':''),xa+5,y0+hh/2+4);g.restore()}
+        if(own){g.fillStyle='#fff';g.beginPath();g.moveTo(xa+w,y0);g.lineTo(xa+w-Math.min(9,w),y0);g.lineTo(xa+w,y0+Math.min(9,w));g.fill()}}
       else{g.fillStyle=ink;g.globalAlpha=.035;g.fillRect(xa,y0,w,hh);g.globalAlpha=.2;g.strokeStyle=ink;g.lineWidth=1;if(w>3)g.strokeRect(xa+.5,y0+.5,w-1,hh-1);g.globalAlpha=1}
       // ponto de corte (borda escura em todas as camadas)
       g.fillStyle='rgba(0,0,0,.55)';g.fillRect(xa,y0,1,hh)})});
@@ -784,9 +808,9 @@ function clipBar(){const i=selIdx(),b=$('clipBar');if(i<0){b.hidden=true;sel=nul
   $('clipTxt').textContent=`Trecho ${fmt(a)} – ${fmt(e)} · ${(e-a).toFixed(1).replace('.',',')} s · habilitada: Cam0${on}`;
   $('clipCams').innerHTML='<span>Câmera neste trecho:</span>'+tlCams().slice().reverse().map(c=>`<button data-cc="${c}" class="${c===on?'on':''}" style="${c===on?'background:'+(c===1?'#5c6875':COL[c]):''}" aria-pressed="${c===on}">${c===on?'✓ ':''}Cam0${c}</button>`).join('');
   $('clipCams').querySelectorAll('[data-cc]').forEach(x=>x.onclick=()=>setClipCam(+x.dataset.cc));
-  $('clipMerge').disabled=i===0||!cuts[i-1].cam}
+  $('clipMerge').disabled=i===0||!cuts[i-1].cam;tfUI()}
 function setClipCam(c){const i=selIdx();if(i<0||cuts[i].cam===c)return;undo.push(JSON.stringify(cuts));const mid=sel.t;
-  cuts[i].cam=c;tidy();sel={t:mid,c};dirty=true;render();msg('Cam0'+c+' habilitada neste trecho; as outras ficam desabilitadas.')}
+  cuts[i].cam=c;delete cuts[i].tf;tidy();sel={t:mid,c};dirty=true;render();msg('Cam0'+c+' habilitada neste trecho; as outras ficam desabilitadas.')}
 // move a borda do trecho (início "a" ou fim "b"); o trecho vizinho cresce ou diminui junto (edição rolante)
 function moveEdge(i,side,t,push){const k=side==='a'?i:i+1;
   const lo=k>0?cuts[k-1].t+.2:0,hi=k<cuts.length-1?cuts[k+1].t-.2:dur;
@@ -801,6 +825,29 @@ $('clipSplit').onclick=()=>{const i=selIdx(),t=now();if(i<0)return;
 $('clipMerge').onclick=()=>{const i=selIdx();if(i<=0||!cuts[i-1].cam)return;undo.push(JSON.stringify(cuts));const c=cuts[i-1].cam;
   cuts.splice(i,1);sel.c=c;tidy();dirty=true;render();msg('Juntado com o trecho anterior (Cam0'+c+').')};
 $('clipClose').onclick=()=>{sel=null;render()};
+let tfScope='clip',tfUndo=false;
+function tfTarget(){const i=selIdx();if(i<0)return null;const c=sel.c,active=cuts[i].cam===c;
+  const scope=active?tfScope:'track';return {i,c,active,scope,cur:scope==='clip'?(cuts[i].tf||camTf[c]||TF0):(camTf[c]||TF0)}}
+function tfUI(){const T=tfTarget();if(!T)return;
+  $('tfTrack').textContent='Toda a Cam0'+T.c;$('tfClip').disabled=!T.active;
+  $('tfClip').setAttribute('aria-checked',String(T.scope==='clip'));$('tfTrack').setAttribute('aria-checked',String(T.scope==='track'));
+  $('tfNote').textContent=!T.active?`Neste trecho a câmera habilitada é a Cam0${cuts[T.i].cam}. O ajuste vale para toda a Cam0${T.c}; para mexer só aqui, habilite a Cam0${T.c} neste trecho.`
+    :T.scope==='clip'?(cuts[T.i].tf?'Este trecho tem enquadramento próprio (marcado com ⤢ na linha do tempo).':'Ao mexer, este trecho passa a ter enquadramento próprio; o resto da câmera não muda.')
+    :'Vale para todos os trechos da Cam0'+T.c+', menos os que têm enquadramento próprio.';
+  const f=T.cur;[['S','s'],['R','r'],['X','x'],['Y','y']].forEach(([k,p])=>{$('tf'+k).value=f[p];$('tf'+k+'n').value=f[p]});
+  $('tfCopy').hidden=!(T.scope==='clip'&&cuts[T.i].tf);}
+function tfSet(p,v){const T=tfTarget();if(!T)return;v=+v;if(!isFinite(v))return;
+  if(!tfUndo){undo.push(JSON.stringify(cuts));tfUndo=true}
+  const f={...T.cur,[p]:v};
+  if(T.scope==='clip')cuts[T.i].tf=f;else{camTf[T.c]=f;if(isTf0(f))delete camTf[T.c]}
+  dirty=true;draw();syncVideo(true);tfUI()}
+[['S','s'],['R','r'],['X','x'],['Y','y']].forEach(([k,p])=>{
+  $('tf'+k).addEventListener('input',e=>tfSet(p,e.target.value));$('tf'+k).addEventListener('change',()=>{tfUndo=false;tlHead()});
+  $('tf'+k+'n').addEventListener('change',e=>{tfSet(p,String(e.target.value).replace(',','.'));tfUndo=false;tlHead()})});
+$('tfClip').onclick=()=>{tfScope='clip';tfUI()};$('tfTrack').onclick=()=>{tfScope='track';tfUI()};
+$('tfReset').onclick=()=>{const T=tfTarget();if(!T)return;undo.push(JSON.stringify(cuts));
+  if(T.scope==='clip')cuts[T.i].tf={...TF0};else delete camTf[T.c];dirty=true;render();tlHead();msg(T.scope==='clip'?'Enquadramento do trecho zerado.':'Enquadramento da Cam0'+T.c+' zerado.')};
+$('tfCopy').onclick=()=>{const T=tfTarget();if(!T)return;undo.push(JSON.stringify(cuts));delete cuts[T.i].tf;dirty=true;render();msg('Este trecho voltou a seguir o enquadramento da Cam0'+T.c+'.')};
 // toque: seleciona; dois toques num trecho apagado: habilita aquela câmera
 function hit(px,py){const W=cv.clientWidth,t=px/W*dur,q=tlRows().rows.find(r=>r.k==='v'&&py>=r.y&&py<r.y+r.h);return {t,q}}
 cv.onclick=e=>{if(noClick){noClick=false;return}
@@ -962,7 +1009,7 @@ function snapshot(){
   return {v:1,savedAt:Date.now(),
     tracks:tracks.map(t=>({name:t.name,src:t.src||t.name,role:t.role,cam:t.cam,gain:t.gain,off:t.off,mute:!!t.mute,sel:t.sel??-1,kind:t.kind,ch:t.ch,lv:t.lv,fine:t.fine||null,h:t.h||null})),
     cuts,fields:Object.fromEntries(FIELDS.map(k=>[k,$(k).value])),split:$('splitLR').checked,
-    style,pace,vnames:{...vnames},lut,pos:now(),lts,nativeUris,idn,rLut:$('rLut').checked,rRes:$('rRes').value,
+    style,pace,vnames:{...vnames},camTf,lut,pos:now(),lts,nativeUris,idn,rLut:$('rLut').checked,rRes:$('rRes').value,
     name:curMeta&&curMeta.name,cat:curMeta&&curMeta.cat};
 }
 const hhmm=d=>new Date(d).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
@@ -988,7 +1035,7 @@ async function restoreProject(){
   pace=s.pace||null;document.querySelectorAll('.pace button[data-p]').forEach(b=>b.classList.toggle('sel',b.dataset.p===pace));
   document.querySelectorAll('.dyn button').forEach(b=>b.classList.toggle('sel',+b.dataset.v===num('maxShot')));
   lts=s.lts||[];nativeUris=s.nativeUris||{};if(s.idn)idn={...idn,...s.idn};idnUI();if(s.rLut!=null)$('rLut').checked=s.rLut;if(s.rRes)$('rRes').value=s.rRes;ltList();
-  setLut(!!s.lut);cuts=s.cuts||[];undo=[];buildAudio();trackList();vt=s.pos||0;render();
+  setLut(!!s.lut);cuts=s.cuts||[];camTf=s.camTf||{};undo=[];buildAudio();trackList();vt=s.pos||0;render();
   $('saveState').textContent='Salvo às '+hhmm(s.savedAt);
   msg(`Projeto restaurado (salvo às ${hhmm(s.savedAt)}). O corte e os ajustes estão aqui. Para ouvir, assistir ou sincronizar, escolha os mesmos arquivos de novo.`);
 }
@@ -1194,7 +1241,8 @@ function buildJob(audioOnly,testSec){
   const e=edge(),t0=e.t0,t1=testSec?Math.min(e.t1,e.t0+testSec):e.t1,intro=idn.intro?idn.intro.dur:0,k4=$('rRes').value==='2160';
   const clips=[];
   for(let i=0;i<cuts.length-1;i++){const c=cuts[i].cam;if(!c||cuts[i].t>=t1)continue;const off=+$('o'+c).value||0,b=Math.min(cuts[i+1].t,t1);
-    clips.push({uri:nativeUris[vnames[c]],startUs:Math.round(Math.max(0,cuts[i].t+off)*1e6),endUs:Math.round(Math.max(0,b+off)*1e6)})}
+    const tf=cuts[i].tf||camTf[c];
+    clips.push({uri:nativeUris[vnames[c]],startUs:Math.round(Math.max(0,cuts[i].t+off)*1e6),endUs:Math.round(Math.max(0,b+off)*1e6),...(isTf0(tf)?{}:{tf})})}
   const audios=tracks.filter(t=>t.role!=='x').map(t=>({uri:nativeUris[t.src||t.name],startUs:Math.round(Math.max(0,t0+t.off)*1e6),endUs:Math.round(Math.max(0,t1+t.off)*1e6),gainDb:t.gain||0,sel:t.sel??-1}));
   const overlays=lts.flatMap(ltCards).filter(c=>c.t<t1&&c.t+c.d>t0).map(c=>({png:cardPng(c),startUs:Math.round((intro+Math.max(0,c.t-t0))*1e6),endUs:Math.round((intro+Math.min(t1,c.t+c.d)-t0)*1e6)}));
   const od=outDir();

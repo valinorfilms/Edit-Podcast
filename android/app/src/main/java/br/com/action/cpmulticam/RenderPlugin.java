@@ -275,6 +275,7 @@ public class RenderPlugin extends Plugin {
     final int[][][] baseCube = useLut ? loadCube(ctx, job.optString("lutAsset", "cp/lut33.bin")) : null;
     SingleColorLut lut = useLut ? SingleColorLut.createFromCube(baseCube) : null;
     java.util.HashMap<String, SingleColorLut> graded = new java.util.HashMap<>();
+    java.util.HashMap<String, float[]> cubes = new java.util.HashMap<>();
 
     List<EditedMediaItemSequence> seqs = new ArrayList<>();
 
@@ -291,7 +292,7 @@ public class RenderPlugin extends Plugin {
         if (gr != null) {
           String key = gr.toString();
           SingleColorLut g = graded.get(key);
-          if (g == null) { g = SingleColorLut.createFromCube(gradeCube(baseCube, gr)); graded.put(key, g); }
+          if (g == null) { g = SingleColorLut.createFromCube(gradeCube(baseCube, gr, creative(job, gr, cubes))); graded.put(key, g); }
           fx.add(g);
         } else if (lut != null) fx.add(lut);
         JSONObject tf = c.optJSONObject("tf");
@@ -464,9 +465,42 @@ public class RenderPlugin extends Plugin {
    * Correção de cor do plano "assada" num LUT 33³ (depois da conversão S-Log3, se houver).
    * Mesma conta do shader da prévia (index.html → grade()).
    */
-  private static int[][][] gradeCube(int[][][] base, JSONObject gr) {
+  /** LUT criativo do usuário: 33³ RGB 8 bits, linhas = G, colunas = B*33+R (mesmo formato da prévia). */
+  private static float[] creative(JSONObject job, JSONObject gr, java.util.HashMap<String, float[]> cache) {
+    String id = gr.optString("lut", "");
+    if (id.isEmpty() || gr.optDouble("li", 100) <= 0) return null;
+    if (cache.containsKey(id)) return cache.get(id);
+    JSONObject luts = job.optJSONObject("luts");
+    if (luts == null || !luts.has(id)) return null;
+    byte[] b = Base64.decode(luts.optString(id, ""), Base64.DEFAULT);
+    if (b.length < 33 * 33 * 33 * 3) return null;
+    float[] f = new float[b.length];
+    for (int i = 0; i < b.length; i++) f[i] = (b[i] & 255) / 255f;
+    cache.put(id, f);
+    return f;
+  }
+
+  private static float lk(float[] c, int r, int g, int b, int k) { return c[((g * 33 + b) * 33 + r) * 3 + k]; }
+
+  /** Busca trilinear no LUT criativo. */
+  private static void sample(float[] c, float[] rgb) {
+    float x = clamp01(rgb[0]) * 32f, y = clamp01(rgb[1]) * 32f, z = clamp01(rgb[2]) * 32f;
+    int r0 = (int) x, g0 = (int) y, b0 = (int) z, r1 = Math.min(32, r0 + 1), g1 = Math.min(32, g0 + 1), b1 = Math.min(32, b0 + 1);
+    float fr = x - r0, fg = y - g0, fb = z - b0;
+    for (int k = 0; k < 3; k++) {
+      float c00 = lk(c, r0, g0, b0, k) * (1 - fr) + lk(c, r1, g0, b0, k) * fr;
+      float c10 = lk(c, r0, g1, b0, k) * (1 - fr) + lk(c, r1, g1, b0, k) * fr;
+      float c01 = lk(c, r0, g0, b1, k) * (1 - fr) + lk(c, r1, g0, b1, k) * fr;
+      float c11 = lk(c, r0, g1, b1, k) * (1 - fr) + lk(c, r1, g1, b1, k) * fr;
+      rgb[k] = (c00 * (1 - fg) + c10 * fg) * (1 - fb) + (c01 * (1 - fg) + c11 * fg) * fb;
+    }
+  }
+  private static float clamp01(float v) { return Math.max(0f, Math.min(1f, v)); }
+
+  private static int[][][] gradeCube(int[][][] base, JSONObject gr, float[] cl) {
     float e = (float) gr.optDouble("e", 0), con = (float) gr.optDouble("c", 0) / 100f, hi = (float) gr.optDouble("h", 0) / 100f,
-        sh = (float) gr.optDouble("s", 0) / 100f, sat = (float) gr.optDouble("a", 100) / 100f, tmp = (float) gr.optDouble("t", 0) / 100f;
+        sh = (float) gr.optDouble("s", 0) / 100f, sat = (float) gr.optDouble("a", 100) / 100f, tmp = (float) gr.optDouble("t", 0) / 100f,
+        li = (float) gr.optDouble("li", 100) / 100f;
     int N = 33;
     int[][][] out = new int[N][N][N];
     float gain = (float) Math.pow(2, e);
@@ -476,6 +510,11 @@ public class RenderPlugin extends Plugin {
           float R, G, B;
           if (base != null) { int v = base[r][g][b]; R = ((v >> 16) & 255) / 255f; G = ((v >> 8) & 255) / 255f; B = (v & 255) / 255f; }
           else { R = r / 32f; G = g / 32f; B = b / 32f; }
+          if (cl != null) {
+            float[] t = {R, G, B};
+            sample(cl, t);
+            R += (t[0] - R) * li; G += (t[1] - G) * li; B += (t[2] - B) * li;
+          }
           R = expo(R, gain); G = expo(G, gain); B = expo(B, gain);
           R *= 1f + .12f * tmp; B *= 1f - .12f * tmp;
           R = (R - .5f) * (1f + con) + .5f; G = (G - .5f) * (1f + con) + .5f; B = (B - .5f) * (1f + con) + .5f;

@@ -199,6 +199,10 @@ body.homeOn{overflow:hidden}
    <div class="ct" id="cTxt" style="font-weight:600;font-size:14px"></div>
    <div class="crow" role="radiogroup" aria-label="Aplicar em"><span class="note">Aplicar em:</span><button id="cClip" role="radio">Só este plano</button><button id="cTrack" role="radio">Toda a Cam02</button></div>
    <div class="note" id="cNote"></div>
+   <div class="gr"><span>LUT</span><select id="gL" aria-label="LUT criativo"></select><button id="gLadd" style="min-height:38px;padding:0 8px">+ LUT</button></div>
+   <input type="file" id="inCube" accept=".cube,.CUBE" hidden>
+   <div class="gr"><span>Intensidade</span><input type="range" id="gI" min="0" max="100" step="1"><input type="number" id="gIn" min="0" max="100" step="1" aria-label="Intensidade do LUT em %"></div>
+   <div class="note">O LUT entra depois do S-Log3 para Rec. 709 (se ligado) e antes dos ajustes abaixo. Intensidade 100% = LUT inteiro.</div>
    <div class="gr"><span>Exposição</span><input type="range" id="gE" min="-2" max="2" step="0.05"><input type="number" id="gEn" min="-2" max="2" step="0.05" aria-label="Exposição em stops"></div>
    <div class="gr"><span>Contraste</span><input type="range" id="gC" min="-100" max="100" step="1"><input type="number" id="gCn" min="-100" max="100" step="1" aria-label="Contraste"></div>
    <div class="gr"><span>Luzes altas</span><input type="range" id="gH" min="-100" max="100" step="1"><input type="number" id="gHn" min="-100" max="100" step="1" aria-label="Luzes altas"></div>
@@ -347,7 +351,30 @@ let tracks=[], dur=0, cuts=[], undo=[], zoom=1, playing=false, demo=true;
 let camTf={};const TF0={s:100,r:0,x:0,y:0};
 // correção de cor: por câmera (camGr) e por plano (cuts[i].gr)
 let camGr={},grAB=false;const GR0={e:0,c:0,h:0,s:0,a:100,t:0};
-const isGr0=g=>!g||(!g.e&&!g.c&&!g.h&&!g.s&&g.a===100&&!g.t);
+const isGr0=g=>!g||(!g.e&&!g.c&&!g.h&&!g.s&&g.a===100&&!g.t&&!(g.lut&&g.li>0));
+// LUTs criativos (.cube) carregados pelo usuário, guardados em 33³ (RGB 8 bits, linhas = G, colunas = B*33+R)
+let lutLib={};try{lutLib=JSON.parse(localStorage.getItem('mmLuts')||'{}')}catch(e){}
+const saveLutLib=()=>{try{localStorage.setItem('mmLuts',JSON.stringify(lutLib))}catch(e){msg('Pouco espaço no aparelho para guardar o LUT na biblioteca; ele fica só neste projeto.')}};
+function parseCube(txt){
+  let N=0,mn=[0,0,0],mx=[1,1,1];const v=[];
+  for(const raw of txt.split(/\r?\n/)){const l=raw.trim();if(!l||l[0]==='#')continue;
+    if(/^LUT_1D_SIZE/i.test(l))throw new Error('LUT 1D não é aceito; use um LUT 3D (.cube).');
+    if(/^LUT_3D_SIZE/i.test(l)){N=parseInt(l.split(/\s+/)[1]);continue}
+    if(/^DOMAIN_MIN/i.test(l)){mn=l.split(/\s+/).slice(1,4).map(Number);continue}
+    if(/^DOMAIN_MAX/i.test(l)){mx=l.split(/\s+/).slice(1,4).map(Number);continue}
+    if(/^[A-Za-z_]/.test(l))continue;
+    const p=l.split(/\s+/).map(Number);if(p.length>=3&&p.slice(0,3).every(isFinite))v.push(p[0],p[1],p[2])}
+  if(!N||v.length<N*N*N*3)throw new Error('Arquivo .cube inválido ou incompleto.');
+  const at=(r,g,b,k)=>v[((b*N+g)*N+r)*3+k];   // no .cube o R varia mais rápido
+  const n=33,out=new Uint8Array(n*n*n*3);
+  for(let G=0;G<n;G++)for(let B=0;B<n;B++)for(let R=0;R<n;R++){
+    const q=[R,G,B].map((x,k)=>Math.max(0,Math.min(N-1,((x/(n-1))*(1)-mn[k])/((mx[k]-mn[k])||1)*(N-1))));
+    const i0=q.map(Math.floor),i1=i0.map(i=>Math.min(N-1,i+1)),f=q.map((x,k)=>x-i0[k]);
+    for(let k=0;k<3;k++){let a=0;
+      for(let c=0;c<8;c++){const ir=c&1?i1[0]:i0[0],ig=c&2?i1[1]:i0[1],ib=c&4?i1[2]:i0[2];
+        const w=(c&1?f[0]:1-f[0])*(c&2?f[1]:1-f[1])*(c&4?f[2]:1-f[2]);a+=w*at(ir,ig,ib,k)}
+      out[(G*n*n+B*n+R)*3+k]=Math.round(Math.max(0,Math.min(1,a))*255)}}
+  let bin='';for(let i=0;i<out.length;i+=8192)bin+=String.fromCharCode.apply(null,out.subarray(i,i+8192));return btoa(bin)}
 const isTf0=f=>!f||(f.s===100&&!f.r&&!f.x&&!f.y);
 const vids={1:$('v1'),2:$('v2'),3:$('v3'),4:$('v4')}, vnames={1:'C0001.MP4',2:'C0001.MP4',3:'C0001.MP4',4:'C0001.MP4'}, vfiles={};
 const fmt=s=>{s=Math.max(0,s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=Math.floor(s%60);return [h,m,x].map(n=>String(n).padStart(2,'0')).join(':')};
@@ -885,14 +912,27 @@ function colUI(){colStrip();const T=grTarget();
   $('cNote').textContent=grScope==='clip'?(own?'Este plano tem correção própria (ponto branco na faixa de planos).':'Ao mexer, só este plano muda; o resto da Cam0'+T.c+' continua igual.')
     :'Vale para todos os planos da Cam0'+T.c+', menos os que têm correção própria.';
   const f=T.cur;[['E','e'],['C','c'],['H','h'],['S','s'],['A','a'],['T','t']].forEach(([k,p])=>{$('g'+k).value=f[p];$('g'+k+'n').value=f[p]});
+  lutSel();$('gL').value=f.lut&&lutLib[f.lut]?f.lut:'';$('gI').value=f.li??100;$('gIn').value=f.li??100;$('gI').disabled=$('gIn').disabled=!$('gL').value;
   $('cFollow').hidden=!(grScope==='clip'&&cuts[T.j].gr);$('cToCam').hidden=!(grScope==='clip'&&own)}
-function grSet(p,v){const T=grTarget();if(!T)return;v=+v;if(!isFinite(v))return;
+function grSet(p,v){const T=grTarget();if(!T)return;if(p!=='lut'){v=+v;if(!isFinite(v))return}
   if(!grUndo){undo.push(JSON.stringify(cuts));grUndo=true}
   const f={...T.cur,[p]:v};if(grScope==='clip')cuts[T.j].gr=f;else{camGr[T.c]=f;if(isGr0(f))delete camGr[T.c]}
   dirty=true;procStart();glLast='';syncVideo(false);colUI()}
 [['E','e'],['C','c'],['H','h'],['S','s'],['A','a'],['T','t']].forEach(([k,p])=>{
   $('g'+k).addEventListener('input',e=>grSet(p,e.target.value));$('g'+k).addEventListener('change',()=>grUndo=false);
   $('g'+k+'n').addEventListener('change',e=>{grSet(p,String(e.target.value).replace(',','.'));grUndo=false})});
+function usedLuts(){const ids=new Set();cuts.forEach(k=>k.gr&&k.gr.lut&&ids.add(k.gr.lut));Object.values(camGr).forEach(g=>g.lut&&ids.add(g.lut));
+  const o={};ids.forEach(id=>{if(lutLib[id])o[id]=lutLib[id]});return o}
+function lutSel(){const s=$('gL');if(!s)return;const v=s.value;
+  s.innerHTML='<option value="">Nenhum</option>'+Object.entries(lutLib).map(([id,l])=>`<option value="${id}">${esc(l.name)}</option>`).join('');s.value=lutLib[v]?v:''}
+$('gL').onchange=()=>{const id=$('gL').value;const T=grTarget();if(!T)return;grSet('lut',id||null);if(id&&!(T.cur.li>0))grSet('li',100);grUndo=false};
+$('gI').addEventListener('input',e=>grSet('li',e.target.value));$('gI').addEventListener('change',()=>grUndo=false);
+$('gIn').addEventListener('change',e=>{grSet('li',e.target.value);grUndo=false});
+$('gLadd').onclick=()=>$('inCube').click();
+$('inCube').onchange=async()=>{const f=$('inCube').files[0];$('inCube').value='';if(!f)return;
+  try{const b64=parseCube(await f.text()),id='L'+Date.now().toString(36);lutLib[id]={name:f.name.replace(/\.cube$/i,''),b64};saveLutLib();lutSel();
+    if(grTarget()){grSet('lut',id);grSet('li',100);grUndo=false}msg('LUT "'+lutLib[id].name+'" carregado.')}
+  catch(e){msg('Não consegui ler o LUT: '+(e.message||e))}};
 $('cClip').onclick=()=>{grScope='clip';colUI()};$('cTrack').onclick=()=>{grScope='track';colUI()};
 $('cReset').onclick=()=>{const T=grTarget();if(!T)return;undo.push(JSON.stringify(cuts));
   if(grScope==='clip')cuts[T.j].gr={...GR0};else delete camGr[T.c];dirty=true;glLast='';colUI();msg(grScope==='clip'?'Cor do plano zerada.':'Cor da Cam0'+T.c+' zerada.')};
@@ -1095,7 +1135,7 @@ function snapshot(){
   return {v:1,savedAt:Date.now(),
     tracks:tracks.map(t=>({name:t.name,src:t.src||t.name,role:t.role,cam:t.cam,gain:t.gain,off:t.off,mute:!!t.mute,sel:t.sel??-1,kind:t.kind,ch:t.ch,lv:t.lv,fine:t.fine||null,h:t.h||null})),
     cuts,fields:Object.fromEntries(FIELDS.map(k=>[k,$(k).value])),split:$('splitLR').checked,
-    style,pace,vnames:{...vnames},camTf,camGr,lut,pos:now(),lts,nativeUris,idn,rLut:$('rLut').checked,rRes:$('rRes').value,
+    style,pace,vnames:{...vnames},camTf,camGr,lutLib:usedLuts(),lut,pos:now(),lts,nativeUris,idn,rLut:$('rLut').checked,rRes:$('rRes').value,
     name:curMeta&&curMeta.name,cat:curMeta&&curMeta.cat};
 }
 const hhmm=d=>new Date(d).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
@@ -1121,7 +1161,7 @@ async function restoreProject(){
   pace=s.pace||null;document.querySelectorAll('.pace button[data-p]').forEach(b=>b.classList.toggle('sel',b.dataset.p===pace));
   document.querySelectorAll('.dyn button').forEach(b=>b.classList.toggle('sel',+b.dataset.v===num('maxShot')));
   lts=s.lts||[];nativeUris=s.nativeUris||{};if(s.idn)idn={...idn,...s.idn};idnUI();if(s.rLut!=null)$('rLut').checked=s.rLut;if(s.rRes)$('rRes').value=s.rRes;ltList();
-  setLut(!!s.lut);cuts=s.cuts||[];camTf=s.camTf||{};camGr=s.camGr||{};if(Object.keys(camGr).length||cuts.some(k=>k.gr))procStart();undo=[];buildAudio();trackList();vt=s.pos||0;render();
+  setLut(!!s.lut);cuts=s.cuts||[];camTf=s.camTf||{};camGr=s.camGr||{};if(s.lutLib){Object.assign(lutLib,s.lutLib);saveLutLib()}lutSel();if(Object.keys(camGr).length||cuts.some(k=>k.gr))procStart();undo=[];buildAudio();trackList();vt=s.pos||0;render();
   $('saveState').textContent='Salvo às '+hhmm(s.savedAt);
   msg(`Projeto restaurado (salvo às ${hhmm(s.savedAt)}). O corte e os ajustes estão aqui. Para ouvir, assistir ou sincronizar, escolha os mesmos arquivos de novo.`);
 }
@@ -1161,14 +1201,16 @@ function glInit(){
     const sh=(t,s)=>{const o=g.createShader(t);g.shaderSource(o,s);g.compileShader(o);if(!g.getShaderParameter(o,g.COMPILE_STATUS))throw new Error(g.getShaderInfoLog(o));return o};
     const pr=g.createProgram();
     g.attachShader(pr,sh(g.VERTEX_SHADER,'attribute vec2 p;varying vec2 uv;void main(){uv=vec2((p.x+1.)*.5,(1.-p.y)*.5);gl_Position=vec4(p,0.,1.);}'));
-    g.attachShader(pr,sh(g.FRAGMENT_SHADER,'precision highp float;varying vec2 uv;uniform sampler2D v;uniform sampler2D l;uniform float uL;uniform vec4 uA;uniform vec2 uB;'+
+    g.attachShader(pr,sh(g.FRAGMENT_SHADER,'precision highp float;varying vec2 uv;uniform sampler2D v;uniform sampler2D l;uniform sampler2D k;uniform float uL;uniform float uK;uniform vec4 uA;uniform vec2 uB;'+
+      'vec3 cube(sampler2D t,vec3 c0){const float n=33.;vec3 c=clamp(c0,0.,1.)*(n-1.);float b=floor(c.b);float f=c.b-b;vec2 o=vec2((c.r+.5)/(n*n),(c.g+.5)/n);'+
+      'return mix(texture2D(t,o+vec2(b/n,0.)).rgb,texture2D(t,o+vec2(min(b+1.,n-1.)/n,0.)).rgb,f);}'+
       // mesma conta do render (RenderPlugin.grade): exposição, temperatura, contraste, luzes altas/sombras, saturação
       'vec3 grade(vec3 c){c=pow(max(c,0.),vec3(2.2))*exp2(uA.x);c=pow(c,vec3(1./2.2));c.r*=1.+.12*uB.y;c.b*=1.-.12*uB.y;c=(c-.5)*(1.+uA.y)+.5;'+
       'float L=dot(c,vec3(.2126,.7152,.0722));c+=uA.z*.25*smoothstep(.45,1.,L)+uA.w*.25*(1.-smoothstep(0.,.55,L));'+
       'L=dot(c,vec3(.2126,.7152,.0722));c=L+(c-L)*uB.x;return clamp(c,0.,1.);}'+
       'void main(){vec3 src=texture2D(v,uv).rgb;vec3 o3=src;if(uL>.5){const float n=33.;vec3 c=clamp((src*876.+64.)/1023.,0.,1.)*(n-1.);float b=floor(c.b);float f=c.b-b;'+
       'vec2 o=vec2((c.r+.5)/(n*n),(c.g+.5)/n);vec3 a=texture2D(l,o+vec2(b/n,0.)).rgb;vec3 d=texture2D(l,o+vec2(min(b+1.,n-1.)/n,0.)).rgb;o3=mix(a,d,f);}'+
-      'gl_FragColor=vec4(grade(o3),1.);}'));
+      'if(uK>0.)o3=mix(o3,cube(k,o3),uK);gl_FragColor=vec4(grade(o3),1.);}'));
     g.linkProgram(pr);if(!g.getProgramParameter(pr,g.LINK_STATUS))return null;g.useProgram(pr);
     const bf=g.createBuffer();g.bindBuffer(g.ARRAY_BUFFER,bf);g.bufferData(g.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),g.STATIC_DRAW);
     const loc=g.getAttribLocation(pr,'p');g.enableVertexAttribArray(loc);g.vertexAttribPointer(loc,2,g.FLOAT,false,0,0);
@@ -1177,7 +1219,8 @@ function glInit(){
     tex(1);const raw=atob(LUT_B64),u8=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)u8[i]=raw.charCodeAt(i);
     g.pixelStorei(g.UNPACK_ALIGNMENT,1);g.texImage2D(g.TEXTURE_2D,0,g.RGB,33*33,33,0,g.RGB,g.UNSIGNED_BYTE,u8);
     tex(0);g.uniform1i(g.getUniformLocation(pr,'v'),0);g.uniform1i(g.getUniformLocation(pr,'l'),1);
-    glU={L:g.getUniformLocation(pr,'uL'),A:g.getUniformLocation(pr,'uA'),B:g.getUniformLocation(pr,'uB')};
+    tex(2);g.texImage2D(g.TEXTURE_2D,0,g.RGB,33*33,33,0,g.RGB,g.UNSIGNED_BYTE,new Uint8Array(33*33*33*3));g.uniform1i(g.getUniformLocation(pr,'k'),2);g.activeTexture(g.TEXTURE0);
+    glU={L:g.getUniformLocation(pr,'uL'),K:g.getUniformLocation(pr,'uK'),A:g.getUniformLocation(pr,'uA'),B:g.getUniformLocation(pr,'uB'),kid:null};
     $('mon').classList.add('gl');return g;
   }catch(e){return null}
 }
@@ -1191,7 +1234,11 @@ function lutLoop(){
     if(key!==glLast){glLast=key;
       const W=Math.min(v.videoWidth,1920),H=Math.round(W*v.videoHeight/v.videoWidth);
       if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}
-      try{gl.viewport(0,0,W,H);gl.uniform1f(glU.L,lut?1:0);gl.uniform4f(glU.A,gr.e,gr.c/100,gr.h/100,gr.s/100);gl.uniform2f(glU.B,gr.a/100,gr.t/100);
+      try{gl.viewport(0,0,W,H);gl.uniform1f(glU.L,lut?1:0);
+        const kl=gr.lut&&lutLib[gr.lut]&&gr.li>0?gr.lut:null;
+        if(kl&&glU.kid!==kl){const raw=atob(lutLib[kl].b64),u8=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)u8[i]=raw.charCodeAt(i);
+          gl.activeTexture(gl.TEXTURE2);gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,33*33,33,0,gl.RGB,gl.UNSIGNED_BYTE,u8);glU.kid=kl}
+        gl.uniform1f(glU.K,kl?(gr.li??100)/100:0);gl.uniform4f(glU.A,gr.e,gr.c/100,gr.h/100,gr.s/100);gl.uniform2f(glU.B,gr.a/100,gr.t/100);
         gl.activeTexture(gl.TEXTURE0);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,v);gl.drawArrays(gl.TRIANGLE_STRIP,0,4)}catch(e){}}}
   requestAnimationFrame(lutLoop);
 }
@@ -1343,7 +1390,8 @@ function buildJob(audioOnly,testSec){
   const od=outDir();
   return {name:`${projBase()}${testSec?' - TESTE':''}.${audioOnly?'m4a':'mp4'}`,outTree:od?od.uri:'',outLabel:od?od.name:'',audioOnly,width:k4?3840:1920,height:k4?2160:1080,bitrate:k4?50e6:25e6,lut:$('rLut').checked,
     introUs:Math.round(intro*1e6),introVideo:idn.intro?nativeUris[idn.intro.name]||'':'',introAudio:idn.intro?nativeUris[idn.intro.name]||'':'',
-    outroVideo:idn.outro?nativeUris[idn.outro.name]||'':'',outroAudio:idn.outro?nativeUris[idn.outro.name]||'':'',clips,audios,overlays,tail:null};
+    outroVideo:idn.outro?nativeUris[idn.outro.name]||'':'',outroAudio:idn.outro?nativeUris[idn.outro.name]||'':'',
+    luts:Object.fromEntries(Object.entries(usedLuts()).map(([id,l])=>[id,l.b64])),clips,audios,overlays,tail:null};
 }
 let rendering=false,rStart=0;
 async function doRender(audioOnly,testSec){

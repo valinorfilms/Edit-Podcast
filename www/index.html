@@ -72,7 +72,13 @@ button:disabled{opacity:.5}
 .tlh .lb b{font-size:11px;min-width:22px;text-align:center;border-radius:4px;padding:2px 0;color:#fff}
 .tlh .lb span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tlh button.lb{min-height:0;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;text-align:left;font:inherit;font-size:12px;color:inherit;cursor:pointer}
-.tlh .lb.off{opacity:.45}.tlh .lb.off span{text-decoration:line-through}
+.tlh .lb.off{opacity:.45}
+.clipbar{margin-top:8px;padding:10px;border:1px solid var(--line);border-radius:10px;display:grid;gap:8px}
+.clipbar .ct{font-size:14px;font-weight:600}.clipbar .row3{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.clipbar .row3 span{font-size:13px;color:var(--mut);margin-right:2px}
+.clipbar button{min-height:42px;padding:0 12px;font-size:14px}.clipbar button.on{color:#fff;border-color:transparent}
+.clipbar .tr{display:grid;grid-template-columns:auto repeat(4,minmax(0,1fr));gap:6px;align-items:center}
+#cv{touch-action:pan-x pan-y}.tlh .lb.off span{text-decoration:line-through}
 canvas{display:block;touch-action:pan-x}
 .zoom{display:flex;gap:6px;align-items:center}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-top:12px}
@@ -181,10 +187,17 @@ body.homeOn{overflow:hidden}
 
  <div class="card tl">
   <div class="top" style="margin:0 0 8px"><h2 style="margin:0">Linha do tempo</h2>
-   <div class="zoom"><span class="note">Zoom</span><button data-z="1">1×</button><button data-z="4">4×</button><button data-z="16">16×</button></div></div>
+   <div class="zoom"><span class="note">Zoom</span><button data-z="1">1×</button><button data-z="4">4×</button><button data-z="16">16×</button><button data-z="64">64×</button></div></div>
   <div class="layers" id="layers" aria-label="Camadas de áudio" hidden></div>
   <div class="tlw"><div class="tlh" id="tlh"></div><div class="scroll" id="sc"><canvas id="cv"></canvas></div></div>
-  <div class="note" style="margin-top:6px">Cada câmera tem a sua camada, como no Premiere: o trecho colorido é a câmera que aparece, os trechos apagados são as câmeras desabilitadas naquele corte. Toque para ir até o ponto; toque duas vezes num trecho apagado para usar aquela câmera nele. Toque no nome de um áudio para silenciar.</div>
+  <div class="clipbar" id="clipBar" hidden>
+   <div class="ct" id="clipTxt"></div>
+   <div class="row3" id="clipCams"></div>
+   <div class="tr"><span class="note">Início</span><button data-nd="a,-1">−1 s</button><button data-nd="a,-0.2">−0,2 s</button><button data-nd="a,0.2">+0,2 s</button><button data-nd="a,1">+1 s</button></div>
+   <div class="tr"><span class="note">Fim</span><button data-nd="b,-1">−1 s</button><button data-nd="b,-0.2">−0,2 s</button><button data-nd="b,0.2">+0,2 s</button><button data-nd="b,1">+1 s</button></div>
+   <div class="row3"><button id="clipSplit">Dividir no cursor</button><button id="clipMerge">Juntar com o anterior</button><button id="clipClose">Fechar</button></div>
+  </div>
+  <div class="note" style="margin-top:6px">Cada câmera tem a sua camada, como no Premiere: o trecho colorido é a câmera que aparece, os apagados são as câmeras desabilitadas naquele corte. Toque num trecho para selecionar: dá para habilitar outra câmera, mudar o tamanho arrastando as alças nas bordas (ou com os botões) e dividir. Toque duas vezes num trecho apagado para habilitá-lo direto. Toque no nome de um áudio para silenciar.</div>
  </div>
 
  <div class="grid">
@@ -745,6 +758,13 @@ function draw(){
     const mid=y+q.h/2;
     for(let p=0;p<n;p++){const a=Math.floor(p/n*N),b=Math.max(a+1,Math.floor((p+1)/n*N));let m=-120;for(let i=a;i<b;i++){const v=lvAt(tr,i);if(v>m)m=v}
       const hgt=Math.max(0,Math.min(1,(m+gl+60)/60))*(q.h-6);g.fillRect(p*W/n,mid-hgt/2,Math.max(1,W/n),Math.max(.5,hgt))}g.globalAlpha=1});
+  // trecho selecionado: contorno e alças nas bordas para arrastar
+  const si=selIdx();
+  if(si>=0){const q=rows.find(r=>r.k==='v'&&r.c===sel.c),xa=x(cuts[si].t),xb=x(cuts[si+1].t);
+    if(q){const y0=q.y+2,hh=q.h-4,tal=getComputedStyle(document.body).getPropertyValue('--tally')||'#e8251a';
+      g.strokeStyle=tal;g.lineWidth=2;g.strokeRect(xa+1,y0,Math.max(2,xb-xa-2),hh);
+      g.fillStyle=tal;[xa,xb].forEach(hx=>{g.fillRect(hx-4,y0-1,8,hh+2);g.fillStyle='#fff';g.fillRect(hx-1,y0+hh/2-6,2,12);g.fillStyle=tal});
+      g.globalAlpha=.12;g.fillRect(xa,TL.ru,xb-xa,H-TL.ru);g.globalAlpha=1}}
   // fora da edição (antes do início e depois do fim): escurecido
   const {t0,t1}=edge();g.fillStyle='rgba(0,0,0,.45)';
   if(t0>0)g.fillRect(0,TL.ru,x(t0),H-TL.ru);if(t1<dur)g.fillRect(x(t1),TL.ru,W-x(t1),H-TL.ru);
@@ -755,14 +775,55 @@ function draw(){
 function drawHead(){let h=$('head');
   if(!h){h=document.createElement('div');h.id='head';h.style.cssText='position:absolute;top:0;width:2px;background:var(--tally);pointer-events:none';sc.style.position='relative';sc.appendChild(h)}
   const W=parseFloat(cv.style.width)||0;h.style.left=(dur?now()/dur*W:0)+'px';h.style.height=cv.style.height}
-let lastTap={t:0,x:0,y:0};
-cv.onclick=e=>{const b=cv.getBoundingClientRect(),px=e.clientX-b.left,py=e.clientY-b.top,t=px/b.width*dur,nowMs=Date.now();
+// ---------- edição na linha do tempo: selecionar trecho, habilitar câmera, mudar tamanho ----------
+let sel=null,lastTap={t:0,x:0,y:0},drag=null,noClick=false;
+function selIdx(){if(!sel)return -1;return cuts.findIndex((k,j)=>j<cuts.length-1&&k.cam&&k.t<=sel.t&&cuts[j+1].t>sel.t)}
+const tidy=()=>{cuts=cuts.filter((k,j)=>j===0||k.cam===0||k.cam!==cuts[j-1].cam)};
+function clipBar(){const i=selIdx(),b=$('clipBar');if(i<0){b.hidden=true;sel=null;return}
+  b.hidden=false;const a=cuts[i].t,e=cuts[i+1].t,on=cuts[i].cam;
+  $('clipTxt').textContent=`Trecho ${fmt(a)} – ${fmt(e)} · ${(e-a).toFixed(1).replace('.',',')} s · habilitada: Cam0${on}`;
+  $('clipCams').innerHTML='<span>Câmera neste trecho:</span>'+tlCams().slice().reverse().map(c=>`<button data-cc="${c}" class="${c===on?'on':''}" style="${c===on?'background:'+(c===1?'#5c6875':COL[c]):''}" aria-pressed="${c===on}">${c===on?'✓ ':''}Cam0${c}</button>`).join('');
+  $('clipCams').querySelectorAll('[data-cc]').forEach(x=>x.onclick=()=>setClipCam(+x.dataset.cc));
+  $('clipMerge').disabled=i===0||!cuts[i-1].cam}
+function setClipCam(c){const i=selIdx();if(i<0||cuts[i].cam===c)return;undo.push(JSON.stringify(cuts));const mid=sel.t;
+  cuts[i].cam=c;tidy();sel={t:mid,c};dirty=true;render();msg('Cam0'+c+' habilitada neste trecho; as outras ficam desabilitadas.')}
+// move a borda do trecho (início "a" ou fim "b"); o trecho vizinho cresce ou diminui junto (edição rolante)
+function moveEdge(i,side,t,push){const k=side==='a'?i:i+1;
+  const lo=k>0?cuts[k-1].t+.2:0,hi=k<cuts.length-1?cuts[k+1].t-.2:dur;
+  if(push)undo.push(JSON.stringify(cuts));cuts[k].t=Math.max(lo,Math.min(hi,t));
+  sel.t=(cuts[i].t+cuts[i+1].t)/2;dirty=true}
+document.querySelectorAll('[data-nd]').forEach(b=>b.onclick=()=>{const i=selIdx();if(i<0)return;const [side,d]=b.dataset.nd.split(',');
+  moveEdge(i,side,cuts[side==='a'?i:i+1].t+(+d),true);render();seek(cuts[side==='a'?i:i+1].t)});
+$('clipSplit').onclick=()=>{const i=selIdx(),t=now();if(i<0)return;
+  if(t<=cuts[i].t+.2||t>=cuts[i+1].t-.2)return msg('Leve o cursor para dentro do trecho selecionado (a pelo menos 0,2 s das bordas) para dividir.');
+  undo.push(JSON.stringify(cuts));const c=cuts[i].cam,alt=tlCams().slice().reverse().find(x=>x!==c)||1;
+  cuts.splice(i+1,0,{t,cam:alt});sel={t:(t+cuts[i+2].t)/2,c:alt};dirty=true;render();msg('Trecho dividido no cursor. A segunda parte ficou na Cam0'+alt+'; escolha a câmera que quiser.')};
+$('clipMerge').onclick=()=>{const i=selIdx();if(i<=0||!cuts[i-1].cam)return;undo.push(JSON.stringify(cuts));const c=cuts[i-1].cam;
+  cuts.splice(i,1);sel.c=c;tidy();dirty=true;render();msg('Juntado com o trecho anterior (Cam0'+c+').')};
+$('clipClose').onclick=()=>{sel=null;render()};
+// toque: seleciona; dois toques num trecho apagado: habilita aquela câmera
+function hit(px,py){const W=cv.clientWidth,t=px/W*dur,q=tlRows().rows.find(r=>r.k==='v'&&py>=r.y&&py<r.y+r.h);return {t,q}}
+cv.onclick=e=>{if(noClick){noClick=false;return}
+  const b=cv.getBoundingClientRect(),px=e.clientX-b.left,py=e.clientY-b.top,{t,q}=hit(px,py),nowMs=Date.now();
   const dbl=nowMs-lastTap.t<400&&Math.abs(px-lastTap.x)<24&&Math.abs(py-lastTap.y)<20;lastTap={t:nowMs,x:px,y:py};
-  if(dbl){const q=tlRows().rows.find(r=>r.k==='v'&&py>=r.y&&py<r.y+r.h);
-    if(q){const i=cuts.findIndex((k,j)=>j<cuts.length-1&&k.t<=t&&cuts[j+1].t>t);
-      if(i>=0&&cuts[i].cam&&cuts[i].cam!==q.c){undo.push(JSON.stringify(cuts));cuts[i].cam=q.c;
-        cuts=cuts.filter((k,j)=>j===0||k.cam===0||k.cam!==cuts[j-1].cam);dirty=true;render();msg('Trecho agora na Cam0'+q.c+'.');return}}}
+  if(q){sel={t,c:q.c};if(dbl){const i=selIdx();if(i>=0&&cuts[i].cam!==q.c){setClipCam(q.c);return}}}
+  else if(py>=TL.ru)sel=null;
   seek(t)};
+// arrastar a alça da borda do trecho selecionado (dedo ou mouse)
+function edgeAt(px,py){const i=selIdx();if(i<0)return null;const q=tlRows().rows.find(r=>r.k==='v'&&r.c===sel.c);if(!q||py<q.y-8||py>q.y+q.h+8)return null;
+  const W=cv.clientWidth,xa=cuts[i].t/dur*W,xb=cuts[i+1].t/dur*W,da=Math.abs(px-xa),db=Math.abs(px-xb);
+  if(Math.min(da,db)>18)return null;return {i,side:da<=db?'a':'b'}}
+function dragStart(cx,cy){const b=cv.getBoundingClientRect(),h=edgeAt(cx-b.left,cy-b.top);if(!h)return false;
+  undo.push(JSON.stringify(cuts));drag={...h,moved:false};return true}
+function dragMove(cx){if(!drag)return;const b=cv.getBoundingClientRect(),t=(cx-b.left)/b.width*dur;
+  moveEdge(drag.i,drag.side,t,false);drag.moved=true;draw();const k=drag.side==='a'?drag.i:drag.i+1;msg((drag.side==='a'?'Início':'Fim')+' do trecho: '+fmt(cuts[k].t))}
+function dragEnd(){if(!drag)return;const d=drag;drag=null;if(!d.moved)undo.pop();else{noClick=true;setTimeout(()=>noClick=false,350);tidy();render();seek(cuts[d.side==='a'?d.i:d.i+1]?cuts[d.side==='a'?d.i:d.i+1].t:now())}}
+cv.addEventListener('touchstart',e=>{if(e.touches.length===1&&dragStart(e.touches[0].clientX,e.touches[0].clientY))e.preventDefault()},{passive:false});
+cv.addEventListener('touchmove',e=>{if(drag){e.preventDefault();dragMove(e.touches[0].clientX)}},{passive:false});
+cv.addEventListener('touchend',()=>dragEnd());cv.addEventListener('touchcancel',()=>dragEnd());
+cv.addEventListener('mousedown',e=>{if(dragStart(e.clientX,e.clientY))e.preventDefault()});
+window.addEventListener('mousemove',e=>{if(drag)dragMove(e.clientX)});window.addEventListener('mouseup',()=>dragEnd());
+cv.addEventListener('mousemove',e=>{if(drag)return;const b=cv.getBoundingClientRect();cv.style.cursor=edgeAt(e.clientX-b.left,e.clientY-b.top)?'ew-resize':'pointer'});
 document.querySelectorAll('[data-z]').forEach(b=>b.onclick=()=>{const t=now();zoom=+b.dataset.z;draw();sc.scrollLeft=t/dur*cv.clientWidth-sc.clientWidth/2});
 const ro=new ResizeObserver(()=>draw());ro.observe(sc);
 
@@ -774,7 +835,7 @@ function stats(){
   $('share').innerHTML=CAMS.map(c=>`<span style="width:${by[c]/tot*100}%;background:${COL[c]}"></span>`).join('');
   $('shareTxt').innerHTML=[[1,'Aberto'],[2,'Host'],[3,'Convidado'],[4,'Extra']].filter(([c])=>c<4||by[4]>0).map(([c,n])=>`<div class="row"><span>CAM ${c} · ${n}</span><b>${Math.round(by[c]/tot*100)}%</b></div>`).join('');
 }
-function render(){stats();draw();syncVideo(false)}
+function render(){stats();draw();syncVideo(false);clipBar()}
 
 // ---------- faixas: função, ganho e atraso ----------
 function trackList(){

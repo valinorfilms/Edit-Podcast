@@ -260,7 +260,10 @@ body.homeOn{overflow:hidden}
    <label>Resolução</label>
    <select id="rRes"><option value="1080">1080p · 25 Mbps (padrão)</option><option value="2160">4K · 50 Mbps</option></select>
    <div class="note" id="linkTxt" style="margin-top:8px"></div>
-   <button id="linkBtn" style="width:100%;margin-top:6px">Vincular arquivos originais</button>
+   <div class="row2" style="margin-top:6px"><button id="linkDir">Escolher pasta do episódio</button><button id="linkBtn">Escolher arquivos</button></div>
+   <div class="note" style="margin-top:4px">Na pasta, o app encontra sozinho os vídeos e áudios (inclusive nas subpastas). Em "Escolher arquivos", toque e segure para marcar vários.</div>
+   <label style="margin-top:10px">Salvar o vídeo em</label>
+   <div class="row2"><button id="outDir">Filmes/Multicam</button><button id="outReset">Usar Filmes/Multicam</button></div>
    <button id="rTest" style="width:100%;margin-top:8px">Teste rápido: renderizar só 1 minuto</button>
    <div class="row2" style="margin-top:8px"><button class="pri" id="rGo">Renderizar vídeo (MP4)</button><button id="rAudio">Só o áudio (M4A)</button></div>
    <div class="bar2"><i id="rBar"></i></div>
@@ -811,7 +814,9 @@ function xml(){
 const Cap=window.Capacitor, native=!!(Cap&&Cap.isNativePlatform&&Cap.isNativePlatform());
 const plug=n=>Cap&&(Cap.Plugins&&Cap.Plugins[n]||(Cap.registerPlugin&&Cap.registerPlugin(n)));
 const SAVE=native&&plug('SaveFile'), FS=native&&plug('Filesystem'), SH=native&&plug('Share');
-const xmlName=()=>'05_Edicao_v1_'+new Date().toISOString().slice(0,16).replace(/[-:T]/g,'')+'.xml';
+const safeName=n=>String(n||'').replace(/[\\/:*?"<>|\u0000-\u001f]+/g,' ').replace(/\s+/g,' ').trim().slice(0,120);
+const projBase=()=>safeName(curMeta&&curMeta.name)||'Multicam';
+const xmlName=()=>projBase()+'.xml';
 let dl=null;
 if(native){$('xml').textContent='Salvar no aparelho';$('share').hidden=false}
 else{$('share').hidden=true;try{window.claude&&window.claude.use('downloads').then(d=>{dl=d;if(!d)$('xml').hidden=true}).catch(()=>{$('xml').hidden=true})}catch(e){$('xml').hidden=true}}
@@ -823,7 +828,7 @@ $('xml').onclick=async()=>{if(demo)return msg('Carregue os áudios do episódio 
     return;
   }
   if(!dl)return msg('Download indisponível aqui. Use "Copiar XML".');
-  try{await dl.save({filename:'05_Edicao_v1.xml',data});msg('XML salvo. No Premiere: Arquivo > Importar.')}catch(e){msg('Download cancelado. Use "Copiar XML".')}};
+  try{await dl.save({filename:xmlName(),data});msg('XML salvo. No Premiere: Arquivo > Importar.')}catch(e){msg('Download cancelado. Use "Copiar XML".')}};
 $('share').onclick=async()=>{if(demo)return msg('Carregue os áudios do episódio antes de exportar.');
   try{const name=xmlName(),r=await FS.writeFile({path:name,data:xml(),directory:'CACHE',encoding:'utf8'});
     await SH.share({title:name,url:r.uri,dialogTitle:'Enviar XML para…'})}catch(e){if(!/cancel/i.test(String(e&&e.message||e)))msg('Erro ao enviar: '+(e.message||e))}};
@@ -1061,7 +1066,24 @@ async function linkFiles(){
   if(!RENDER)return false;
   try{const r=await RENDER.pickMedia();(r.files||[]).forEach(f=>nativeUris[f.name]=f.uri);dirty=true;linkTxt();return true}catch(e){return false}
 }
-$('linkBtn').onclick=linkFiles;
+// pasta do episódio: liga cada arquivo do projeto ao arquivo de mesmo nome achado na pasta (ou nas subpastas)
+async function linkFolder(){
+  if(!RENDER)return false;
+  $('rMsg').textContent='Escolha a pasta do episódio (onde estão os vídeos e áudios) e toque em "Usar esta pasta".';
+  try{const r=await RENDER.pickFolder(),fs=r.files||[],need=neededFiles(false);
+    const byName={},byLow={};fs.forEach(f=>{byName[f.name]=byName[f.name]||f.uri;byLow[f.name.toLowerCase()]=byLow[f.name.toLowerCase()]||f.uri});
+    let n=0;need.forEach(x=>{const u=byName[x]||byLow[x.toLowerCase()];if(u){nativeUris[x]=u;n++}});
+    dirty=true;linkTxt();const miss=need.filter(x=>!nativeUris[x]);
+    $('rMsg').textContent=`Pasta ${r.name}: ${fs.length} arquivos de mídia, ${n} usados no projeto.`+(miss.length?' Não achei: '+miss.join(', ')+'.':' Tudo pronto para renderizar.');
+    return true}
+  catch(e){const m=String(e&&e.message||e);$('rMsg').textContent=/cancel/i.test(m)?'Nenhuma pasta escolhida.':m;return false}
+}
+$('linkBtn').onclick=linkFiles;$('linkDir').onclick=linkFolder;
+// pasta de destino do render (fica guardada no aparelho)
+const outDir=()=>{try{return JSON.parse(localStorage.getItem('mmOutDir')||'null')}catch(e){return null}};
+function outUI(){const d=outDir();$('outDir').textContent=d?d.name:'Filmes/Multicam';$('outReset').hidden=!d}
+$('outDir').onclick=async()=>{if(!RENDER)return;try{const r=await RENDER.pickOutFolder();localStorage.setItem('mmOutDir',JSON.stringify({uri:r.uri,name:r.name}));outUI()}catch(e){}};
+$('outReset').onclick=()=>{try{localStorage.removeItem('mmOutDir')}catch(e){}outUI()};outUI();
 function buildJob(audioOnly,testSec){
   const e=edge(),t0=e.t0,t1=testSec?Math.min(e.t1,e.t0+testSec):e.t1,intro=idn.intro?idn.intro.dur:0,k4=$('rRes').value==='2160';
   const clips=[];
@@ -1069,9 +1091,8 @@ function buildJob(audioOnly,testSec){
     clips.push({uri:nativeUris[vnames[c]],startUs:Math.round(Math.max(0,cuts[i].t+off)*1e6),endUs:Math.round(Math.max(0,b+off)*1e6)})}
   const audios=tracks.filter(t=>t.role!=='x').map(t=>({uri:nativeUris[t.src||t.name],startUs:Math.round(Math.max(0,t0+t.off)*1e6),endUs:Math.round(Math.max(0,t1+t.off)*1e6),gainDb:t.gain||0,sel:t.sel??-1}));
   const overlays=lts.flatMap(ltCards).filter(c=>c.t<t1&&c.t+c.d>t0).map(c=>({png:cardPng(c),startUs:Math.round((intro+Math.max(0,c.t-t0))*1e6),endUs:Math.round((intro+Math.min(t1,c.t+c.d)-t0)*1e6)}));
-  const d=new Date(),z=n=>String(n).padStart(2,'0'),stamp=`${d.getFullYear()}${z(d.getMonth()+1)}${z(d.getDate())}_${z(d.getHours())}${z(d.getMinutes())}`;
-  const base=(($('base').value||'').split(/[\\/]/).pop()||(curMeta&&curMeta.name)||'Multicam').replace(/[^\w.-]+/g,'_');
-  return {name:`${base}_${testSec?'TESTE_':''}${stamp}.${audioOnly?'m4a':'mp4'}`,audioOnly,width:k4?3840:1920,height:k4?2160:1080,bitrate:k4?50e6:25e6,lut:$('rLut').checked,
+  const od=outDir();
+  return {name:`${projBase()}${testSec?' - TESTE':''}.${audioOnly?'m4a':'mp4'}`,outTree:od?od.uri:'',outLabel:od?od.name:'',audioOnly,width:k4?3840:1920,height:k4?2160:1080,bitrate:k4?50e6:25e6,lut:$('rLut').checked,
     introUs:Math.round(intro*1e6),introVideo:idn.intro?nativeUris[idn.intro.name]||'':'',introAudio:idn.intro?nativeUris[idn.intro.name]||'':'',
     outroVideo:idn.outro?nativeUris[idn.outro.name]||'':'',outroAudio:idn.outro?nativeUris[idn.outro.name]||'':'',clips,audios,overlays,tail:null};
 }
@@ -1082,8 +1103,8 @@ async function doRender(audioOnly,testSec){
   if(rendering)return;
   // o render roda num serviço nativo: continua com a tela bloqueada e mostra o progresso na notificação
   let miss=neededFiles(audioOnly).filter(x=>!nativeUris[x]);
-  if(miss.length){$('rMsg').textContent='Escolha os arquivos originais: '+miss.join(', ');await linkFiles();miss=neededFiles(audioOnly).filter(x=>!nativeUris[x]);
-    if(miss.length)return $('rMsg').textContent='Ainda faltam: '+miss.join(', ')+'. Toque em "Vincular arquivos originais".'}
+  if(miss.length){await linkFolder();miss=neededFiles(audioOnly).filter(x=>!nativeUris[x]);
+    if(miss.length)return $('rMsg').textContent='Ainda faltam: '+miss.join(', ')+'. Toque em "Escolher pasta do episódio" ou em "Escolher arquivos".'}
   try{await document.fonts.load('800 56px Montserrat');await document.fonts.load('600 27px Montserrat')}catch(e){}
   saveProject(false);
   try{const job=buildJob(audioOnly,testSec);rendering=true;rStart=Date.now();$('rBar').style.width='0%';$('rCancel').hidden=false;
@@ -1092,11 +1113,12 @@ async function doRender(audioOnly,testSec){
 }
 if(RENDER){
   RENDER.addListener('progress',d=>{if(d.progress<0)return;$('rBar').style.width=d.progress+'%';
+    if(d.copying)return $('rMsg').textContent=`Vídeo pronto. Salvando na pasta escolhida: ${d.progress}%`;
     const el=(Date.now()-rStart)/1000,left=d.progress>2?el*(100-d.progress)/d.progress:0;$('rMsg').textContent=`Renderizando: ${d.progress}%`+(left?` · faltam ~${fmt(left)}`:'')+'. Mantenha o app aberto.'});
   RENDER.addListener('done',d=>{rendering=false;$('rCancel').hidden=true;$('rBar').style.width='100%';
-    $('rMsg').textContent=`Pronto em ${fmt((Date.now()-rStart)/1000)}: ${d.path} (${(d.sizeBytes/1e9).toFixed(2).replace('.',',')} GB). Está na pasta Filmes/Multicam do tablet.`});
+    $('rMsg').textContent=`Pronto em ${fmt((Date.now()-rStart)/1000)}: ${d.path} (${(d.sizeBytes/1e9).toFixed(2).replace('.',',')} GB). `+(d.copyError?` Não consegui salvar na pasta escolhida (${d.copyError}); o vídeo ficou neste endereço.`:d.inFolder?'':' Está na pasta Filmes/Multicam do tablet.')});
   RENDER.addListener('error',d=>{rendering=false;$('rCancel').hidden=true;$('rMsg').textContent='O render falhou: '+d.message});
-}else{['rGo','rAudio','linkBtn','rTest'].forEach(id=>$(id).disabled=true)}
+}else{['rGo','rAudio','linkBtn','linkDir','outDir','rTest'].forEach(id=>$(id).disabled=true)}
 $('rGo').onclick=()=>doRender(false);$('rTest').onclick=()=>doRender(false,60);$('rAudio').onclick=()=>doRender(true);
 $('rCancel').onclick=async()=>{try{await RENDER.cancel()}catch(e){}rendering=false;$('rCancel').hidden=true;$('rMsg').textContent='Render cancelado.'};
 setInterval(()=>{if(!rendering){inOutTxt();linkTxt()}},2000);ltList();idnUI();

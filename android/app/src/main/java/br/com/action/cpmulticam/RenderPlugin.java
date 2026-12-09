@@ -12,6 +12,7 @@ import android.net.Uri;
 import android.os.Environment;
 import android.os.Handler;
 import android.os.Looper;
+import android.provider.DocumentsContract;
 import android.provider.OpenableColumns;
 import android.util.Base64;
 import androidx.activity.result.ActivityResult;
@@ -49,6 +50,8 @@ import com.google.common.collect.ImmutableList;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
+import java.io.FileInputStream;
+import java.io.OutputStream;
 import java.io.RandomAccessFile;
 import java.util.ArrayList;
 import java.util.List;
@@ -68,6 +71,7 @@ public class RenderPlugin extends Plugin {
   private Runnable poll;
   private String outPath;
   private String renderName = "";
+  private String outTree = null, outLabel = null;
 
   // ---------- escolher os arquivos originais (guarda a permissão para sempre) ----------
   @PluginMethod
@@ -108,6 +112,123 @@ public class RenderPlugin extends Plugin {
     JSObject ret = new JSObject();
     ret.put("files", arr);
     call.resolve(ret);
+  }
+
+  // ---------- escolher a pasta do episódio: acha todos os vídeos e áudios dentro dela ----------
+  @PluginMethod
+  public void pickFolder(PluginCall call) {
+    Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
+    i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+    startActivityForResult(call, i, "onFolder");
+  }
+
+  @ActivityCallback
+  private void onFolder(PluginCall call, ActivityResult result) {
+    if (call == null) return;
+    if (result.getResultCode() != Activity.RESULT_OK || result.getData() == null || result.getData().getData() == null) {
+      call.reject("cancelado");
+      return;
+    }
+    final Uri tree = result.getData().getData();
+    final ContentResolver cr = getContext().getContentResolver();
+    try { cr.takePersistableUriPermission(tree, Intent.FLAG_GRANT_READ_URI_PERMISSION); } catch (Exception ignored) {}
+    new Thread(() -> {
+      JSArray arr = new JSArray();
+      try {
+        walk(cr, tree, DocumentsContract.getTreeDocumentId(tree), 0, arr);
+        JSObject ret = new JSObject();
+        ret.put("files", arr);
+        ret.put("name", treeName(tree));
+        call.resolve(ret);
+      } catch (Exception e) {
+        call.reject("Não consegui ler a pasta: " + e.getMessage());
+      }
+    }).start();
+  }
+
+  private static final String[] MEDIA_EXT = {".mp4", ".mov", ".mxf", ".m4v", ".mts", ".wav", ".m4a", ".mp3", ".aac", ".flac", ".aif", ".aiff", ".ogg", ".opus"};
+
+  private void walk(ContentResolver cr, Uri tree, String docId, int depth, JSArray arr) {
+    if (depth > 6 || arr.length() > 4000) return;
+    Uri kids = DocumentsContract.buildChildDocumentsUriUsingTree(tree, docId);
+    try (Cursor c = cr.query(kids, new String[] {DocumentsContract.Document.COLUMN_DOCUMENT_ID, DocumentsContract.Document.COLUMN_DISPLAY_NAME, DocumentsContract.Document.COLUMN_MIME_TYPE}, null, null, null)) {
+      if (c == null) return;
+      while (c.moveToNext()) {
+        String id = c.getString(0), name = c.getString(1), mime = c.getString(2);
+        if (DocumentsContract.Document.MIME_TYPE_DIR.equals(mime)) { walk(cr, tree, id, depth + 1, arr); continue; }
+        String low = name == null ? "" : name.toLowerCase(java.util.Locale.ROOT);
+        boolean media = mime != null && (mime.startsWith("video/") || mime.startsWith("audio/"));
+        for (String e : MEDIA_EXT) if (low.endsWith(e)) media = true;
+        if (!media || low.startsWith(".")) continue;
+        JSObject o = new JSObject();
+        o.put("name", name);
+        o.put("uri", DocumentsContract.buildDocumentUriUsingTree(tree, id).toString());
+        arr.put(o);
+      }
+    } catch (Exception ignored) {}
+  }
+
+  private String treeName(Uri tree) {
+    try {
+      String id = DocumentsContract.getTreeDocumentId(tree);
+      int k = id.lastIndexOf(':');
+      String path = k >= 0 ? id.substring(k + 1) : id;
+      return path.isEmpty() ? "Armazenamento" : path;
+    } catch (Exception e) { return "Pasta"; }
+  }
+
+  // ---------- pasta de destino do render ----------
+  @PluginMethod
+  public void pickOutFolder(PluginCall call) {
+    Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
+    i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+    startActivityForResult(call, i, "onOutFolder");
+  }
+
+  @ActivityCallback
+  private void onOutFolder(PluginCall call, ActivityResult result) {
+    if (call == null) return;
+    if (result.getResultCode() != Activity.RESULT_OK || result.getData() == null || result.getData().getData() == null) {
+      call.reject("cancelado");
+      return;
+    }
+    Uri tree = result.getData().getData();
+    try {
+      getContext().getContentResolver().takePersistableUriPermission(tree, Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+    } catch (Exception ignored) {}
+    JSObject ret = new JSObject();
+    ret.put("uri", tree.toString());
+    ret.put("name", treeName(tree));
+    call.resolve(ret);
+  }
+
+  /** Copia o vídeo pronto para a pasta escolhida e apaga o temporário. Devolve o nome exibido. */
+  private String copyToTree(File src, String tree, String mime) throws Exception {
+    ContentResolver cr = getContext().getContentResolver();
+    Uri t = Uri.parse(tree);
+    Uri dir = DocumentsContract.buildDocumentUriUsingTree(t, DocumentsContract.getTreeDocumentId(t));
+    Uri doc = DocumentsContract.createDocument(cr, dir, mime, src.getName());
+    if (doc == null) throw new Exception("a pasta não aceitou o arquivo");
+    long total = src.length(), done = 0; int last = -1;
+    try (InputStream in = new FileInputStream(src); OutputStream os = cr.openOutputStream(doc, "w")) {
+      byte[] buf = new byte[1 << 20]; int n;
+      while ((n = in.read(buf)) > 0) {
+        os.write(buf, 0, n); done += n;
+        int pr = (int) (done * 100 / Math.max(1, total));
+        if (pr != last) {
+          last = pr;
+          JSObject o = new JSObject(); o.put("progress", pr); o.put("copying", true);
+          notifyListeners("progress", o, true);
+          WorkService.update(getContext(), "Salvando na pasta · " + pr + "%", renderName, pr);
+        }
+      }
+    }
+    src.delete();
+    String nm = src.getName();
+    try (Cursor c = cr.query(doc, new String[] {OpenableColumns.DISPLAY_NAME}, null, null, null)) {
+      if (c != null && c.moveToFirst()) nm = c.getString(0);
+    } catch (Exception ignored) {}
+    return (outLabel != null ? outLabel + "/" : "") + nm;
   }
 
   // ---------- render ----------
@@ -202,7 +323,16 @@ public class RenderPlugin extends Plugin {
     }
     Composition composition = cb.build();
 
-    File out = outFile(ctx, name);
+    outTree = job.optString("outTree", "");
+    outLabel = job.optString("outLabel", "");
+    if (outTree.isEmpty()) outTree = null;
+    File out;
+    if (outTree != null) {
+      File tmp = ctx.getExternalFilesDir(Environment.DIRECTORY_MOVIES);
+      if (tmp == null) tmp = ctx.getFilesDir();
+      tmp.mkdirs();
+      out = new File(tmp, name);
+    } else out = outFile(ctx, name);
     outPath = out.getAbsolutePath();
 
     DefaultEncoderFactory enc = new DefaultEncoderFactory.Builder(ctx)
@@ -216,13 +346,39 @@ public class RenderPlugin extends Plugin {
         .addListener(new Transformer.Listener() {
           @Override
           public void onCompleted(Composition c, ExportResult r) {
-            stopPoll();
+            if (poll != null) main.removeCallbacks(poll);
+            poll = null;
             transformer = null;
-            MediaScannerConnection.scanFile(getContext(), new String[] {outPath}, null, null);
-            JSObject o = new JSObject();
-            o.put("path", outPath);
-            o.put("sizeBytes", new File(outPath).length());
-            notifyListeners("done", o, true);
+            final File f = new File(outPath);
+            final long size = f.length();
+            if (outTree == null) {
+              WorkService.end(getContext(), "render");
+              MediaScannerConnection.scanFile(getContext(), new String[] {outPath}, null, null);
+              JSObject o = new JSObject();
+              o.put("path", outPath);
+              o.put("sizeBytes", size);
+              notifyListeners("done", o, true);
+              return;
+            }
+            final String tree = outTree;
+            new Thread(() -> {
+              JSObject o = new JSObject();
+              try {
+                String shown = copyToTree(f, tree, outPath.endsWith(".m4a") ? "audio/mp4" : "video/mp4");
+                o.put("path", shown);
+                o.put("sizeBytes", size);
+                o.put("inFolder", true);
+                notifyListeners("done", o, true);
+              } catch (Exception e) {
+                MediaScannerConnection.scanFile(getContext(), new String[] {outPath}, null, null);
+                o.put("path", outPath);
+                o.put("sizeBytes", size);
+                o.put("copyError", String.valueOf(e.getMessage()));
+                notifyListeners("done", o, true);
+              } finally {
+                WorkService.end(getContext(), "render");
+              }
+            }).start();
           }
 
           @Override
@@ -315,6 +471,8 @@ public class RenderPlugin extends Plugin {
       File dir = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MOVIES), "Multicam");
       if (dir.exists() || dir.mkdirs()) {
         File f = new File(dir, name);
+        int dot = name.lastIndexOf('.');
+        for (int k = 2; f.exists() && k < 100; k++) f = new File(dir, name.substring(0, dot) + " (" + k + ")" + name.substring(dot));
         try (FileOutputStream t = new FileOutputStream(f)) { /* testa se pode gravar */ }
         return f;
       }

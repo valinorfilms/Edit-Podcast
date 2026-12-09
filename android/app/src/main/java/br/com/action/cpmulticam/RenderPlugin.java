@@ -271,7 +271,10 @@ public class RenderPlugin extends Plugin {
     String name = job.optString("name", "Multicam.mp4");
 
     Presentation pres = Presentation.createForWidthAndHeight(W, H, Presentation.LAYOUT_SCALE_TO_FIT);
-    SingleColorLut lut = job.optBoolean("lut", false) ? loadLut(ctx, job.optString("lutAsset", "cp/lut33.bin")) : null;
+    final boolean useLut = job.optBoolean("lut", false);
+    final int[][][] baseCube = useLut ? loadCube(ctx, job.optString("lutAsset", "cp/lut33.bin")) : null;
+    SingleColorLut lut = useLut ? SingleColorLut.createFromCube(baseCube) : null;
+    java.util.HashMap<String, SingleColorLut> graded = new java.util.HashMap<>();
 
     List<EditedMediaItemSequence> seqs = new ArrayList<>();
 
@@ -284,7 +287,13 @@ public class RenderPlugin extends Plugin {
       for (int i = 0; i < clips.length(); i++) {
         JSONObject c = clips.getJSONObject(i);
         List<Effect> fx = new ArrayList<>();
-        if (lut != null) fx.add(lut);
+        JSONObject gr = c.optJSONObject("gr");
+        if (gr != null) {
+          String key = gr.toString();
+          SingleColorLut g = graded.get(key);
+          if (g == null) { g = SingleColorLut.createFromCube(gradeCube(baseCube, gr)); graded.put(key, g); }
+          fx.add(g);
+        } else if (lut != null) fx.add(lut);
         JSONObject tf = c.optJSONObject("tf");
         if (tf != null) fx.add(new Framing((float) tf.optDouble("s", 100), (float) tf.optDouble("r", 0), (float) tf.optDouble("x", 0), (float) tf.optDouble("y", 0)));
         fx.add(pres);
@@ -432,7 +441,7 @@ public class RenderPlugin extends Plugin {
   }
 
   /** LUT 33³ já ajustado para a faixa legal (r mais externo, depois g, depois b; 3 bytes RGB). */
-  private SingleColorLut loadLut(Context ctx, String asset) throws Exception {
+  private int[][][] loadCube(Context ctx, String asset) throws Exception {
     byte[] buf;
     try (InputStream in = ctx.getAssets().open(asset)) {
       buf = new byte[in.available()];
@@ -448,8 +457,40 @@ public class RenderPlugin extends Plugin {
           int R = buf[p++] & 255, G = buf[p++] & 255, B = buf[p++] & 255;
           cube[r][g][b] = 0xFF000000 | (R << 16) | (G << 8) | B;
         }
-    return SingleColorLut.createFromCube(cube);
+    return cube;
   }
+
+  /**
+   * Correção de cor do plano "assada" num LUT 33³ (depois da conversão S-Log3, se houver).
+   * Mesma conta do shader da prévia (index.html → grade()).
+   */
+  private static int[][][] gradeCube(int[][][] base, JSONObject gr) {
+    float e = (float) gr.optDouble("e", 0), con = (float) gr.optDouble("c", 0) / 100f, hi = (float) gr.optDouble("h", 0) / 100f,
+        sh = (float) gr.optDouble("s", 0) / 100f, sat = (float) gr.optDouble("a", 100) / 100f, tmp = (float) gr.optDouble("t", 0) / 100f;
+    int N = 33;
+    int[][][] out = new int[N][N][N];
+    float gain = (float) Math.pow(2, e);
+    for (int r = 0; r < N; r++)
+      for (int g = 0; g < N; g++)
+        for (int b = 0; b < N; b++) {
+          float R, G, B;
+          if (base != null) { int v = base[r][g][b]; R = ((v >> 16) & 255) / 255f; G = ((v >> 8) & 255) / 255f; B = (v & 255) / 255f; }
+          else { R = r / 32f; G = g / 32f; B = b / 32f; }
+          R = expo(R, gain); G = expo(G, gain); B = expo(B, gain);
+          R *= 1f + .12f * tmp; B *= 1f - .12f * tmp;
+          R = (R - .5f) * (1f + con) + .5f; G = (G - .5f) * (1f + con) + .5f; B = (B - .5f) * (1f + con) + .5f;
+          float L = .2126f * R + .7152f * G + .0722f * B;
+          float d = hi * .25f * smooth(.45f, 1f, L) + sh * .25f * (1f - smooth(0f, .55f, L));
+          R += d; G += d; B += d;
+          L = .2126f * R + .7152f * G + .0722f * B;
+          R = L + (R - L) * sat; G = L + (G - L) * sat; B = L + (B - L) * sat;
+          out[r][g][b] = 0xFF000000 | (q(R) << 16) | (q(G) << 8) | q(B);
+        }
+    return out;
+  }
+  private static float expo(float c, float gain) { return (float) Math.pow(Math.pow(Math.max(c, 0f), 2.2) * gain, 1 / 2.2); }
+  private static float smooth(float a, float b, float x) { float t = Math.max(0f, Math.min(1f, (x - a) / (b - a))); return t * t * (3f - 2f * t); }
+  private static int q(float v) { return Math.round(Math.max(0f, Math.min(1f, v)) * 255f); }
 
   private File silenceWav(Context ctx, long durUs) throws Exception {
     File f = new File(ctx.getCacheDir(), "silencio_" + durUs + ".wav");

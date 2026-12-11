@@ -133,6 +133,8 @@ body.homeOn{overflow:hidden}
 .cats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .cat{display:flex;flex-direction:column;align-items:flex-start;gap:6px;text-align:left;min-height:150px;padding:16px;border-radius:12px;border:2px solid var(--line);background:var(--panel)}
 .cat svg{width:40px;height:40px;color:var(--c2)}.cat b{font:700 20px "Inter Tight",Inter,sans-serif}.cat small{font:400 14px/1.4 Inter,sans-serif;color:var(--mut)}
+.styName{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}.styName b{font:700 18px 'Inter Tight',Inter,sans-serif}
+.pace[hidden]{display:none}
 .cat.soon{position:relative;opacity:.5;cursor:not-allowed}.cat.soon .soonTag{position:absolute;top:12px;right:12px;font:600 12px Inter,sans-serif;background:var(--line);color:var(--ink);padding:3px 8px;border-radius:20px}
 .inout{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 8px}.inout button{min-height:40px}
 .cat[aria-pressed=true]{border-color:var(--tally);box-shadow:0 0 0 2px var(--tally)}
@@ -275,7 +277,8 @@ body.homeOn{overflow:hidden}
   <div class="card">
    <h2>3 · Regras do corte</h2>
    <label>Estilo de corte</label>
-   <div class="pace sty" role="group" aria-label="Estilo" style="grid-template-columns:repeat(4,minmax(0,1fr))">
+   <div class="styName"><b id="styName">Podcast</b><span class="note">escolhido ao criar o projeto</span></div>
+   <div class="pace sty" role="group" aria-label="Estilo" style="grid-template-columns:repeat(4,minmax(0,1fr))" hidden>
     <button data-s="podcast"><b>Podcast</b><small>segue quem fala</small></button>
     <button data-s="youtube"><b>YouTube</b><small>alterna nas pausas</small></button>
     <button data-s="palestra"><b>Palestra</b><small>painel, mesa</small></button>
@@ -719,7 +722,7 @@ function setDyn(v,silent){$('maxShot').value=v;document.querySelectorAll('.dyn b
   if(!silent){saveProp();recut()}}
 document.querySelectorAll('.dyn button').forEach(b=>b.onclick=()=>setDyn(b.dataset.v));
 setDyn(25,true);
-function setStyle(k,silent){k=normStyle(k);style=k;try{localStorage.setItem('cpmcStyle',k)}catch(e){}
+function setStyle(k,silent){k=normStyle(k);style=k;$('styName').textContent=STYLES[k].n;try{localStorage.setItem('cpmcStyle',k)}catch(e){}
   document.querySelectorAll('.sty button').forEach(b=>b.classList.toggle('sel',b.dataset.s===k));$('styNote').textContent=STYLES[k].note;
   const P=k==='proprio'&&loadProp();
   if(P){setDyn(P.dyn??25,true);if(P.fields)for(const [f,v] of Object.entries(P.fields))if($(f))$(f).value=v;

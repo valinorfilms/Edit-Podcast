@@ -251,8 +251,9 @@ body.homeOn{overflow:hidden}
   <div class="card fin" id="finCard">
    <h2>Essenciais</h2>
    <label>Abertura e encerramento (opcional)</label>
-   <div class="pickrow"><label class="pick">Vinheta de abertura<span class="fn" id="fnIntro">nenhuma</span><input type="file" id="inIntro" accept="video/*"></label><button class="clr" data-xclr="intro" hidden>Limpar</button></div>
-   <div class="pickrow"><label class="pick">Encerramento<span class="fn" id="fnOutro">nenhum</span><input type="file" id="inOutro" accept="video/*"></label><button class="clr" data-xclr="outro" hidden>Limpar</button></div>
+   <div class="pickrow"><label class="pick">Vinheta de abertura<span class="fn" id="fnIntro">nenhuma</span><input type="file" id="inIntro" accept="video/*,.mov,.MOV,.mp4,.m4v"></label><button class="clr" data-xclr="intro" hidden>Limpar</button></div>
+   <label class="chk" style="display:flex;gap:8px;align-items:flex-start;margin:6px 0"><input type="checkbox" id="idFade" checked style="width:22px;height:22px;flex:none"><span>Transição de 3 s: a abertura fica por cima do começo da conversa e some aos poucos (100% → 0%); o encerramento entra por cima do fim e aparece aos poucos (0% → 100%).</span></label>
+   <div class="pickrow"><label class="pick">Encerramento<span class="fn" id="fnOutro">nenhum</span><input type="file" id="inOutro" accept="video/*,.mov,.MOV,.mp4,.m4v"></label><button class="clr" data-xclr="outro" hidden>Limpar</button></div>
    <label>Lower third</label>
    <div class="row3"><select id="ltDesign" aria-label="Formato do lower third"><option value="canto">Canto, com anel</option><option value="centro">Centralizado</option></select>
     <input type="color" id="ltColor" value="#3B67DA" aria-label="Cor do lower third"><input id="ltSecs" value="6" inputmode="decimal" aria-label="Duração em segundos"></div>
@@ -397,7 +398,17 @@ function parseCube(txt){
       out[(G*n*n+B*n+R)*3+k]=Math.round(Math.max(0,Math.min(1,a))*255)}}
   let bin='';for(let i=0;i<out.length;i+=8192)bin+=String.fromCharCode.apply(null,out.subarray(i,i+8192));return btoa(bin)}
 const isTf0=f=>!f||(f.s===100&&!f.r&&!f.x&&!f.y);
-const vids={1:$('v1'),2:$('v2'),3:$('v3'),4:$('v4')}, vnames={1:'C0001.MP4',2:'C0001.MP4',3:'C0001.MP4',4:'C0001.MP4'}, vfiles={};
+const vids={1:$('v1'),2:$('v2'),3:$('v3'),4:$('v4')}, vnames={1:'C0001.MP4',2:'C0001.MP4',3:'C0001.MP4',4:'C0001.MP4'}, vfiles={}, vsrc={};
+// arquivo do aparelho lido direto do original (ver MediaServer.java): funciona como um File (slice/arrayBuffer)
+class UF{constructor(o){this.name=o.name;this.uri=o.uri;this.size=o.size>=0?o.size:0;this.type=o.type||'';this.url='/_media/?u='+encodeURIComponent(o.uri)}
+  slice(a=0,b){const me=this;if(b==null||(me.size&&b>me.size))b=me.size||b;
+    return {arrayBuffer:async()=>{if(b!=null&&b<=a)return new ArrayBuffer(0);
+      const r=await fetch(me.url,{headers:{Range:`bytes=${a}-${b!=null?b-1:''}`}});if(!r.ok)throw new Error('não consegui ler '+me.name);
+      const buf=await r.arrayBuffer();return r.status===200&&a>0?buf.slice(a,b):buf}}}
+  async arrayBuffer(){const r=await fetch(this.url);if(!r.ok)throw new Error('não consegui ler '+this.name);return r.arrayBuffer()}
+  async text(){return new TextDecoder().decode(await this.arrayBuffer())}}
+const fileURL=f=>f.url||URL.createObjectURL(f);
+const ufMeta=f=>f&&f.uri?{name:f.name,uri:f.uri,size:f.size,type:f.type}:null;
 const fmt=s=>{s=Math.max(0,s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=Math.floor(s%60);return [h,m,x].map(n=>String(n).padStart(2,'0')).join(':')};
 const parseT=v=>{if(!v.trim())return null;const p=v.split(':').map(Number);return p.length>1?p[0]*60+p[1]:p[0]};
 const msg=t=>{$('msg').textContent=t};
@@ -768,7 +779,7 @@ document.querySelectorAll('.cam').forEach(b=>b.onclick=()=>setCam(+b.dataset.c))
 let actx=null,auds=[],vt=0;
 function buildAudio(){
   auds.forEach(a=>{a.el.pause();URL.revokeObjectURL(a.el.src)});
-  auds=tracks.filter(t=>t.file).map(t=>({t,el:new Audio(URL.createObjectURL(t.file)),g:null}));
+  auds=tracks.filter(t=>t.file).map(t=>({t,el:new Audio(fileURL(t.file)),g:null}));
 }
 const db2lin=g=>10**(g/20);
 function applyGains(){auds.forEach(a=>{const v=a.t.mute?0:db2lin(a.t.gain);if(a.g)a.g.gain.value=v;else a.el.volume=Math.min(1,v)});layers()}
@@ -793,16 +804,23 @@ function syncVideo(force){
 }
 let last=0;
 function loop(ts){if(!playing)return;if(!auds.length){vt+=(ts-(last||ts))/1000;if(vt>=dur)playing=false}last=ts;syncVideo(false);drawHead();
-  if(idn.outro&&idURL.outro&&!pv.on&&now()>=edge().t1-.02&&now()<edge().t1+1)playOutro(true);   // chegou ao fim da conversa: entra o encerramento
+  if(idn.outro&&idURL.outro&&!pv.on&&now()>=edge().t1-fadeOut()-.02&&now()<edge().t1+1)playOutro(true);   // chegou ao fim da conversa: entra o encerramento
   requestAnimationFrame(loop)}
 // prévia do programa: abertura → conversa → encerramento, com os vídeos escolhidos pelo usuário
 const pv={on:false};
-function stopTpl(){const v=$('vtpl');v.pause();v.classList.remove('on');pv.on=false}
+function stopTpl(){const v=$('vtpl');v.pause();v.classList.remove('on');v.style.opacity='';pv.on=false;pv.k=null}
+// transição na prévia: a abertura some por cima da conversa; o encerramento aparece por cima e só então a conversa para
+function fadeTick(){if(!pv.on)return;const v=$('vtpl');
+  if(pv.k==='intro'){const fi=fadeIn(),D=isFinite(v.duration)?v.duration:idn.intro.dur,st=D-fi;
+    if(fi>0&&v.currentTime>=st){if(!playing){pv.keep=true;$('play').click();pv.keep=false}v.style.opacity=String(Math.max(0,1-(v.currentTime-st)/fi))}}
+  else if(pv.k==='outro'){const fo=fadeOut();
+    if(fo>0&&v.currentTime<fo)v.style.opacity=String(Math.min(1,v.currentTime/fo));else{v.style.opacity='1';if(playing)$('play').click()}}
+  requestAnimationFrame(fadeTick)}
 function playIntro(){
   if(!idn.intro)return msg('Escolha a vinheta de abertura na seção 4.');
   if(!idURL.intro)return msg('Escolha o arquivo da abertura de novo (seção 4) para ver a prévia.');
   if(playing)$('play').click();stopTpl();const {t0}=edge();seek(t0);
-  const v=$('vtpl');v.muted=false;v.src=idURL.intro;v.currentTime=0;v.classList.add('on');pv.on=true;v.play().catch(()=>{});
+  const v=$('vtpl');v.muted=false;v.src=idURL.intro;v.currentTime=0;v.style.opacity='1';v.classList.add('on');pv.on=true;pv.k='intro';v.play().catch(()=>{});requestAnimationFrame(fadeTick);
   v.onended=()=>{stopTpl();if(!playing)$('play').click()};
 }
 function playOutro(auto){
@@ -810,11 +828,11 @@ function playOutro(auto){
   if(!idURL.outro){if(!auto)msg('Escolha o arquivo do encerramento de novo (seção 4) para ver a prévia.');return}
   const {t1}=edge();
   if(!auto){stopTpl();if(!playing){seek(Math.max(edge().t0,t1-6));$('play').click()}return}   // começa 6 s antes do fim da conversa
-  if(playing)$('play').click();const v=$('vtpl');v.muted=false;v.src=idURL.outro;v.currentTime=0;v.classList.add('on');pv.on=true;v.play().catch(()=>{});
+  const fo=fadeOut();if(playing&&!fo)$('play').click();const v=$('vtpl');v.muted=false;v.src=idURL.outro;v.currentTime=0;v.style.opacity=fo?'0':'1';v.classList.add('on');pv.on=true;pv.k='outro';v.play().catch(()=>{});requestAnimationFrame(fadeTick);
   v.onended=()=>{stopTpl();msg('Fim do programa.')};
 }
 $('pvIntro').onclick=playIntro;$('pvOutro').onclick=()=>playOutro(false);
-$('play').onclick=()=>{if(pv.on&&!playing)stopTpl();playing=!playing;$('play').textContent=playing?'❚❚ Pausar':'▶ Tocar';
+$('play').onclick=()=>{if(pv.on&&!playing&&!pv.keep)stopTpl();playing=!playing;$('play').textContent=playing?'❚❚ Pausar':'▶ Tocar';
   if(playing){last=0;
     try{if(!actx&&auds.length)actx=new (window.AudioContext||window.webkitAudioContext)();
       auds.forEach(a=>{if(!a.g&&actx){const s=actx.createMediaElementSource(a.el);a.g=actx.createGain();if(a.t.sel>=0){const sp=actx.createChannelSplitter(2);s.connect(sp);sp.connect(a.g,a.t.sel)}else s.connect(a.g);a.g.connect(actx.destination)}});
@@ -1075,13 +1093,15 @@ $('wavIn').onchange=async e=>{
   }catch(err){msg('Erro: '+err.message)}
   finally{BG.end('analise')}
 };
-document.querySelectorAll('.vin').forEach(inp=>inp.onchange=()=>{const f=inp.files[0],c=inp.dataset.cam;if(!f)return;
-  vfiles[c]=f;dirty=true;if(vids[c].src)URL.revokeObjectURL(vids[c].src);vids[c].src=URL.createObjectURL(f);vnames[c]=f.name;$('fn'+c).textContent=f.name;
-  vids[c].onerror=()=>msg('O tablet não consegue exibir o vídeo da Cam0'+c+' (a sincronização ainda funciona). Para assistir, use uma cópia em 720p.');syncVideo(true)});
+function setVid(c,f,restoring){if(!f)return;
+  vfiles[c]=f;if(!restoring)dirty=true;if(vids[c].src)URL.revokeObjectURL(vids[c].src);vids[c].src=fileURL(f);vnames[c]=f.name;$('fn'+c).textContent=f.name;
+  if(f.uri){vsrc[c]=ufMeta(f);nativeUris[f.name]=nativeUris[f.name]||f.uri}else delete vsrc[c];
+  vids[c].onerror=()=>msg('O tablet não consegue exibir o vídeo da Cam0'+c+' (pode ser ProRes, 10 bits 4:2:2 ou um codec sem suporte no aparelho; a sincronização ainda funciona). Para assistir, use uma cópia em H.264 ou H.265.');syncVideo(true)}
+document.querySelectorAll('.vin').forEach(inp=>inp.onchange=()=>setVid(inp.dataset.cam,inp.files[0]));
 ['o1','o2','o3','o4'].forEach(k=>$(k).onchange=()=>syncVideo(true));
 const clrVis=()=>document.querySelectorAll('[data-clr]').forEach(b=>b.hidden=!vfiles[b.dataset.clr]&&!(vnames[b.dataset.clr]&&vnames[b.dataset.clr]!=='C0001.MP4'));
 document.querySelectorAll('[data-clr]').forEach(b=>b.onclick=()=>{const c=b.dataset.clr;
-  vfiles[c]=null;if(vids[c].src){URL.revokeObjectURL(vids[c].src);vids[c].removeAttribute('src');vids[c].load()}
+  vfiles[c]=null;delete vsrc[c];if(vids[c].src){URL.revokeObjectURL(vids[c].src);vids[c].removeAttribute('src');vids[c].load()}
   vnames[c]='C0001.MP4';$('fn'+c).textContent='nenhum vídeo';document.querySelector(`.vin[data-cam="${c}"]`).value='';dirty=true;clrVis();syncVideo(true);msg('Cam0'+c+' limpa. Escolha o vídeo certo.')});
 setInterval(clrVis,1500);
 $('base').onchange=saveCfg;
@@ -1156,7 +1176,7 @@ async function migrateOld(){ // projeto único das versões anteriores → vira 
 const FIELDS=['o1','o2','o3','o4','tIn','tOut','minShot','hold','thr','maxShot','base'];
 function snapshot(){
   return {v:1,savedAt:Date.now(),
-    tracks:tracks.map(t=>({name:t.name,src:t.src||t.name,role:t.role,cam:t.cam,gain:t.gain,off:t.off,mute:!!t.mute,sel:t.sel??-1,kind:t.kind,ch:t.ch,lv:t.lv,fine:t.fine||null,h:t.h||null})),
+    vsrc:{...vsrc},tracks:tracks.map(t=>({name:t.name,src:t.src||t.name,uri:(t.file&&t.file.uri)||t.uri||null,role:t.role,cam:t.cam,gain:t.gain,off:t.off,mute:!!t.mute,sel:t.sel??-1,kind:t.kind,ch:t.ch,lv:t.lv,fine:t.fine||null,h:t.h||null})),
     cuts,fields:Object.fromEntries(FIELDS.map(k=>[k,$(k).value])),split:$('splitLR').checked,
     style,pace,vnames:{...vnames},camTf,camGr,lutLib:usedLuts(),lut,pos:now(),lts,nativeUris,idn,rLut:$('rLut').checked,rRes:$('rRes').value,rQ:$('rQ').value,
     name:curMeta&&curMeta.name,cat:curMeta&&curMeta.cat};
@@ -1174,6 +1194,7 @@ async function restoreProject(){
   let s=null;try{s=await idbDo('readonly',o=>o.get(curId));curMeta=await idbDo('readonly',o=>o.get(curId),IX)}catch(e){return}
   if(curMeta){$('projName').textContent=curMeta.name;document.title=curMeta.name+' · Multicam mobile'}
   if(s&&s.preset&&(!s.tracks||!s.tracks.length)){applyPreset(s.preset);return}   // projeto novo: só o estilo
+  if(s&&(!s.tracks||!s.tracks.length)&&s.vsrc&&Object.keys(s.vsrc).length){Object.assign(vnames,s.vnames||{});nativeUris=s.nativeUris||{};if(s.idn)idn={...idn,...s.idn};idnUI();relinkAll(s);return}
   if(!s||!s.tracks||!s.tracks.length)return;
   tracks=s.tracks.map(t=>({...t,file:null}));demo=false;$('demoNote').textContent='';
   dur=tracks[0].lv.length*HOP;
@@ -1186,7 +1207,8 @@ async function restoreProject(){
   lts=s.lts||[];nativeUris=s.nativeUris||{};if(s.idn)idn={...idn,...s.idn};idnUI();if(s.rLut!=null)$('rLut').checked=s.rLut;$('rRes').value=RES[s.rRes]?s.rRes:'1080';$('rQ').value=QB[s.rQ]?s.rQ:'high';outInfo();ltList();
   setLut(!!s.lut);cuts=s.cuts||[];camTf=s.camTf||{};camGr=s.camGr||{};if(s.lutLib){Object.assign(lutLib,s.lutLib);saveLutLib()}lutSel();if(Object.keys(camGr).length||cuts.some(k=>k.gr))procStart();undo=[];buildAudio();trackList();vt=s.pos||0;render();
   $('saveState').textContent='Salvo às '+hhmm(s.savedAt);
-  msg(`Projeto restaurado (salvo às ${hhmm(s.savedAt)}). O corte e os ajustes estão aqui. Para ouvir, assistir ou sincronizar, escolha os mesmos arquivos de novo.`);
+  msg(`Projeto restaurado (salvo às ${hhmm(s.savedAt)}).`+(RENDER?' Abrindo os arquivos…':' O corte e os ajustes estão aqui. Para ouvir, assistir ou sincronizar, escolha os mesmos arquivos de novo.'));
+  relinkAll(s);
 }
 // categorias da tela inicial → estilo de corte, modelo e ritmo já prontos
 const CATS={
@@ -1286,21 +1308,27 @@ const ltDur=()=>idn.ltd||6;
 const fmtMS=t=>{t=Math.max(0,t);const m=Math.floor(t/60),s=t-m*60;return m+':'+s.toFixed(1).padStart(4,'0')};
 const INTRO_=()=>idn.intro?idn.intro.dur:0;
 const edge=()=>({t0:cuts.length?cuts[0].t:0,t1:cuts.length?cuts[cuts.length-1].t:dur});
-function inOutTxt(){const {t0,t1}=edge();$('inOutTxt').textContent=`Conversa de ${fmtMS(t0)} até ${fmtMS(t1)} (${fmt(t1-t0)}). Com abertura e encerramento: ${fmt(t1-t0+INTRO_()+(idn.outro?idn.outro.dur:0))}.`}
+// transição das vinhetas: ficam FADE s por cima do vídeo (abertura some, encerramento aparece)
+const FADE=3;const fadeOn=()=>idn.fade!==false;
+const fadeIn=()=>idn.intro&&fadeOn()?Math.min(FADE,Math.max(0,idn.intro.dur-.5)):0;
+const fadeOut=()=>idn.outro&&fadeOn()?Math.min(FADE,Math.max(0,idn.outro.dur-.5)):0;
+function inOutTxt(){const {t0,t1}=edge();$('inOutTxt').textContent=`Conversa de ${fmtMS(t0)} até ${fmtMS(t1)} (${fmt(t1-t0)}). Com abertura e encerramento: ${fmt(t1-t0+INTRO_()+(idn.outro?idn.outro.dur:0)-fadeIn()-fadeOut())}.`}
 $('markIn').onclick=()=>{$('tIn').value=fmtMS(now());dirty=true;recut();inOutTxt();msg('Início marcado em '+fmtMS(now()))};
 $('markOut').onclick=()=>{$('tOut').value=fmtMS(now());dirty=true;recut();inOutTxt();msg('Fim marcado em '+fmtMS(now()))};
 function idnUI(){
   for(const k of ['intro','outro']){const it=idn[k],fn=$(k==='intro'?'fnIntro':'fnOutro');
     fn.textContent=it?it.name+' · '+fmtMS(it.dur)+(idFiles[k]?'':' · escolha de novo para ver'):(k==='intro'?'nenhuma':'nenhum');
     document.querySelector(`[data-xclr="${k}"]`).hidden=!it}
-  $('ltDesign').value=idn.design||'canto';$('ltColor').value=idn.color||'#3B67DA';$('ltSecs').value=String(idn.ltd||6).replace('.',',');inOutTxt();
+  $('idFade').checked=idn.fade!==false;$('ltDesign').value=idn.design||'canto';$('ltColor').value=idn.color||'#3B67DA';$('ltSecs').value=String(idn.ltd||6).replace('.',',');inOutTxt();
 }
-function pickId(k,f){if(!f)return;if(idURL[k])URL.revokeObjectURL(idURL[k]);idFiles[k]=f;idURL[k]=URL.createObjectURL(f);
+function pickId(k,f,restoring){if(!f)return;if(idURL[k])URL.revokeObjectURL(idURL[k]);idFiles[k]=f;idURL[k]=fileURL(f);
+  if(f.uri)nativeUris[f.name]=nativeUris[f.name]||f.uri;
   const v=document.createElement('video');v.preload='metadata';v.src=idURL[k];
-  v.onloadedmetadata=()=>{idn[k]={name:f.name,dur:isFinite(v.duration)?v.duration:0};dirty=true;idnUI();msg((k==='intro'?'Abertura':'Encerramento')+': '+f.name)};
-  v.onerror=()=>msg('O aparelho não conseguiu abrir '+f.name+'. Use um vídeo MP4 (H.264).')}
+  v.onloadedmetadata=()=>{idn[k]={name:f.name,dur:isFinite(v.duration)?v.duration:(idn[k]&&idn[k].dur)||0,...(f.uri?{uri:f.uri,size:f.size}:{})};if(!restoring){dirty=true;msg((k==='intro'?'Abertura':'Encerramento')+': '+f.name)}idnUI()};
+  v.onerror=()=>msg('O aparelho não conseguiu abrir '+f.name+'. Use um vídeo MP4 ou MOV em H.264 ou H.265 (ProRes não toca no tablet).')}
 $('inIntro').onchange=e=>pickId('intro',e.target.files[0]);$('inOutro').onchange=e=>pickId('outro',e.target.files[0]);
 document.querySelectorAll('[data-xclr]').forEach(b=>b.onclick=()=>{const k=b.dataset.xclr;idn[k]=null;idFiles[k]=null;if(idURL[k])URL.revokeObjectURL(idURL[k]);idURL[k]=null;$(k==='intro'?'inIntro':'inOutro').value='';dirty=true;idnUI()});
+$('idFade').onchange=()=>{idn.fade=$('idFade').checked;dirty=true;inOutTxt()};
 $('ltDesign').onchange=()=>{idn.design=$('ltDesign').value;dirty=true};$('ltColor').oninput=()=>{idn.color=$('ltColor').value;dirty=true};
 $('ltSecs').onchange=()=>{const v=parseFloat(String($('ltSecs').value).replace(',','.'));idn.ltd=v>0?v:6;dirty=true;idnUI()};
 // lower third centralizado: nome e cargo em duas linhas entre traços na cor escolhida
@@ -1372,6 +1400,42 @@ $('ltHere').onclick=()=>{lts.push({name:'',role:'',side:'L',t:now()});lts.sort((
 
 // arquivos originais: o render nativo precisa do endereço deles no aparelho
 const RENDER=native&&plug('Render');
+// ---------- arquivos do projeto ligados ao original no aparelho (como num editor de computador) ----------
+// No app, os vídeos, áudios e vinhetas são escolhidos pelo seletor do Android com permissão guardada;
+// o app lê e toca direto do arquivo original (endereço /_media/), então o projeto abre pronto, sem escolher de novo.
+function camUri(c){return (vfiles[c]&&vfiles[c].uri)||(vsrc[c]&&vsrc[c].uri)||nativeUris[vnames[c]]||''}
+function trackUri(t){return (t.file&&t.file.uri)||t.uri||nativeUris[t.src||t.name]||''}
+function idUri(k){return idn[k]?(idn[k].uri||nativeUris[idn[k].name]||''):''}
+function missingFiles(audioOnly){const m=[];
+  if(!audioOnly){const cs=new Set();for(let i=0;i<cuts.length-1;i++)if(cuts[i].cam)cs.add(cuts[i].cam);cs.forEach(c=>{if(!camUri(c))m.push(vnames[c])})}
+  tracks.filter(t=>t.role!=='x').forEach(t=>{if(!trackUri(t))m.push(t.src||t.name)});
+  ['intro','outro'].forEach(k=>{if(idn[k]&&!idUri(k))m.push(idn[k].name)});return [...new Set(m)]}
+async function nativePick(kind,multiple){const r=await RENDER.pickMedia({kind,multiple:!!multiple});
+  return (r.files||[]).map(f=>{nativeUris[f.name]=f.uri;return new UF(f)})}
+if(RENDER){
+  const hook=(inp,kind,fn)=>{const lab=inp.closest('label')||inp;
+    lab.addEventListener('click',async e=>{e.preventDefault();e.stopPropagation();
+      try{const fs=await nativePick(kind,inp.multiple);if(fs.length)fn(fs)}catch(err){if(!/cancel/i.test(String(err&&err.message||err)))msg('Não consegui abrir o arquivo: '+(err.message||err))}},true)};
+  document.querySelectorAll('.vin').forEach(inp=>hook(inp,'video',fs=>setVid(inp.dataset.cam,fs[0])));
+  hook($('wavIn'),'audio',fs=>$('wavIn').onchange({target:{files:fs,value:''}}));
+  hook($('inIntro'),'video',fs=>pickId('intro',fs[0]));hook($('inOutro'),'video',fs=>pickId('outro',fs[0]));
+}
+// abre de novo os arquivos de um projeto salvo
+async function relinkAll(s){
+  if(!RENDER)return;vsrc={...(s.vsrc||{})};
+  const want=new Set();CAMS.forEach(c=>{const u=camUri(c);if(u&&vnames[c]!=='C0001.MP4'||vsrc[c])want.add(u)});
+  tracks.forEach(t=>{const u=trackUri(t);if(u)want.add(u)});['intro','outro'].forEach(k=>{const u=idUri(k);if(u)want.add(u)});
+  want.delete('');if(!want.size)return;
+  let ok={};try{const r=await RENDER.checkUris({uris:[...want]});(r.files||[]).forEach(f=>ok[f.uri]=f)}catch(e){return}
+  const good=u=>u&&ok[u]&&ok[u].ok,miss=[];
+  CAMS.forEach(c=>{const u=camUri(c);if(!u||(vnames[c]==='C0001.MP4'&&!vsrc[c]))return;
+    if(good(u))setVid(c,new UF({name:vnames[c],uri:u,size:ok[u].size}),true);else miss.push(vnames[c])});
+  for(const t of tracks){if(t.file)continue;const u=trackUri(t);
+    if(good(u)){t.uri=u;try{await reattach(new UF({name:t.src||t.name,uri:u,size:ok[u].size}))}catch(e){miss.push(t.src||t.name)}}else miss.push(t.src||t.name)}
+  ['intro','outro'].forEach(k=>{const u=idUri(k);if(!idn[k])return;if(good(u))pickId(k,new UF({name:idn[k].name,uri:u,size:ok[u].size}),true);else miss.push(idn[k].name)});
+  buildAudio();trackList();render();linkTxt();
+  const m=[...new Set(miss)];
+  msg(m.length?`Projeto aberto. Não achei: ${m.join(', ')} (o arquivo foi movido, renomeado ou o SSD não está conectado). Escolha de novo só esses.`:'Projeto aberto com todos os vídeos, áudios e vinhetas.')}
 function neededFiles(audioOnly){
   const need=new Set();
   if(!audioOnly)for(let i=0;i<cuts.length-1;i++)if(cuts[i].cam)need.add(vnames[cuts[i].cam]);
@@ -1379,7 +1443,7 @@ function neededFiles(audioOnly){
   if(!audioOnly){if(idn.intro)need.add(idn.intro.name);if(idn.outro)need.add(idn.outro.name)}else{if(idn.intro)need.add(idn.intro.name);if(idn.outro)need.add(idn.outro.name)}
   return [...need];
 }
-function linkTxt(){const n=neededFiles(false),ok=n.filter(x=>nativeUris[x]);$('linkTxt').textContent=native?`Arquivos originais vinculados: ${ok.length} de ${n.length}`+(ok.length<n.length?' · faltam: '+n.filter(x=>!nativeUris[x]).join(', '):''):'O render do vídeo funciona no app Android (Multicam mobile).'}
+function linkTxt(){const n=neededFiles(false),mi=missingFiles(false);$('linkTxt').textContent=native?`Arquivos originais ligados ao projeto: ${n.length-mi.length} de ${n.length}`+(mi.length?' · faltam: '+mi.join(', '):''):'O render do vídeo funciona no app Android (Multicam mobile).'}
 async function linkFiles(){
   if(!RENDER)return false;
   try{const r=await RENDER.pickMedia();(r.files||[]).forEach(f=>nativeUris[f.name]=f.uri);dirty=true;linkTxt();return true}catch(e){return false}
@@ -1391,7 +1455,7 @@ async function linkFolder(){
   try{const r=await RENDER.pickFolder(),fs=r.files||[],need=neededFiles(false);
     const byName={},byLow={};fs.forEach(f=>{byName[f.name]=byName[f.name]||f.uri;byLow[f.name.toLowerCase()]=byLow[f.name.toLowerCase()]||f.uri});
     let n=0;need.forEach(x=>{const u=byName[x]||byLow[x.toLowerCase()];if(u){nativeUris[x]=u;n++}});
-    dirty=true;linkTxt();const miss=need.filter(x=>!nativeUris[x]);
+    dirty=true;linkTxt();const miss=missingFiles(false);
     $('rMsg').textContent=`Pasta ${r.name}: ${fs.length} arquivos de mídia, ${n} usados no projeto.`+(miss.length?' Não achei: '+miss.join(', ')+'.':' Tudo pronto para renderizar.');
     return true}
   catch(e){const m=String(e&&e.message||e);$('rMsg').textContent=/cancel/i.test(m)?'Nenhuma pasta escolhida.':m;return false}
@@ -1412,17 +1476,17 @@ function outUI(){const d=outDir();$('outDir').textContent=d?d.name:'Filmes/Multi
 $('outDir').onclick=async()=>{if(!RENDER)return;try{const r=await RENDER.pickOutFolder();localStorage.setItem('mmOutDir',JSON.stringify({uri:r.uri,name:r.name}));outUI()}catch(e){}};
 $('outReset').onclick=()=>{try{localStorage.removeItem('mmOutDir')}catch(e){}outUI()};outUI();
 function buildJob(audioOnly,testSec){
-  const e=edge(),t0=e.t0,t1=testSec?Math.min(e.t1,e.t0+testSec):e.t1,intro=idn.intro?idn.intro.dur:0,R=RES[$('rRes').value]||RES[1080],BR=QB[$('rQ').value]||QB.high;
+  const e=edge(),t0=e.t0,t1=testSec?Math.min(e.t1,e.t0+testSec):e.t1,introD=idn.intro?idn.intro.dur:0,fi=fadeIn(),fo=fadeOut(),intro=introD-fi,R=RES[$('rRes').value]||RES[1080],BR=QB[$('rQ').value]||QB.high;
   const clips=[];
   for(let i=0;i<cuts.length-1;i++){const c=cuts[i].cam;if(!c||cuts[i].t>=t1)continue;const off=+$('o'+c).value||0,b=Math.min(cuts[i+1].t,t1);
     const tf=cuts[i].tf||camTf[c],gr=cuts[i].gr||camGr[c];
-    clips.push({uri:nativeUris[vnames[c]],startUs:Math.round(Math.max(0,cuts[i].t+off)*1e6),endUs:Math.round(Math.max(0,b+off)*1e6),...(isTf0(tf)?{}:{tf}),...(isGr0(gr)?{}:{gr})})}
-  const audios=tracks.filter(t=>t.role!=='x').map(t=>({uri:nativeUris[t.src||t.name],startUs:Math.round(Math.max(0,t0+t.off)*1e6),endUs:Math.round(Math.max(0,t1+t.off)*1e6),gainDb:t.gain||0,sel:t.sel??-1}));
+    clips.push({uri:camUri(c),startUs:Math.round(Math.max(0,cuts[i].t+off)*1e6),endUs:Math.round(Math.max(0,b+off)*1e6),...(isTf0(tf)?{}:{tf}),...(isGr0(gr)?{}:{gr})})}
+  const audios=tracks.filter(t=>t.role!=='x').map(t=>({uri:trackUri(t),startUs:Math.round(Math.max(0,t0+t.off)*1e6),endUs:Math.round(Math.max(0,t1+t.off)*1e6),gainDb:t.gain||0,sel:t.sel??-1}));
   const overlays=lts.flatMap(ltCards).filter(c=>c.t<t1&&c.t+c.d>t0).map(c=>({png:cardPng(c),startUs:Math.round((intro+Math.max(0,c.t-t0))*1e6),endUs:Math.round((intro+Math.min(t1,c.t+c.d)-t0)*1e6)}));
   const od=outDir();
   return {name:`${projBase()}${testSec?' - TESTE':''}.${audioOnly?'m4a':'mp4'}`,outTree:od?od.uri:'',outLabel:od?od.name:'',audioOnly,width:R[0],height:R[1],bitrate:BR,lut:$('rLut').checked,
-    introUs:Math.round(intro*1e6),introVideo:idn.intro?nativeUris[idn.intro.name]||'':'',introAudio:idn.intro?nativeUris[idn.intro.name]||'':'',
-    outroVideo:idn.outro?nativeUris[idn.outro.name]||'':'',outroAudio:idn.outro?nativeUris[idn.outro.name]||'':'',
+    introUs:Math.round(intro*1e6),introFadeUs:Math.round(fi*1e6),outroFadeUs:Math.round(fo*1e6),introVideo:idUri('intro'),introAudio:idUri('intro'),
+    outroVideo:idUri('outro'),outroAudio:idUri('outro'),
     luts:Object.fromEntries(Object.entries(usedLuts()).map(([id,l])=>[id,l.b64])),clips,audios,overlays,tail:null};
 }
 let rendering=false,rStart=0;
@@ -1431,8 +1495,8 @@ async function doRender(audioOnly,testSec){
   if(demo||!tracks.length)return $('rMsg').textContent='Carregue o episódio antes de renderizar.';
   if(rendering)return;
   // o render roda num serviço nativo: continua com a tela bloqueada e mostra o progresso na notificação
-  let miss=neededFiles(audioOnly).filter(x=>!nativeUris[x]);
-  if(miss.length){await linkFolder();miss=neededFiles(audioOnly).filter(x=>!nativeUris[x]);
+  let miss=missingFiles(audioOnly);
+  if(miss.length){await linkFolder();miss=missingFiles(audioOnly);
     if(miss.length)return $('rMsg').textContent='Ainda faltam: '+miss.join(', ')+'. Toque em "Escolher pasta do episódio" ou em "Escolher arquivos".'}
   try{await document.fonts.load('800 56px Montserrat');await document.fonts.load('600 27px Montserrat')}catch(e){}
   saveProject(false);

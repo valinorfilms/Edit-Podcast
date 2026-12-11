@@ -82,9 +82,40 @@ public class RenderPlugin extends Plugin {
     Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
     i.addCategory(Intent.CATEGORY_OPENABLE);
     i.setType("*/*");
-    i.putExtra(Intent.EXTRA_MIME_TYPES, new String[] {"video/*", "audio/*"});
-    i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+    String kind = call.getString("kind", "media");
+    String[] mimes = "video".equals(kind) ? new String[] {"video/*"} : "audio".equals(kind) ? new String[] {"audio/*", "video/*"} : new String[] {"video/*", "audio/*"};
+    i.putExtra(Intent.EXTRA_MIME_TYPES, mimes);
+    i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, call.getBoolean("multiple", true));
+    i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
     startActivityForResult(call, i, "onPicked");
+  }
+
+  /** Confere quais arquivos ainda abrem (permissão guardada e arquivo no lugar). */
+  @PluginMethod
+  public void checkUris(PluginCall call) {
+    JSArray in = call.getArray("uris");
+    ContentResolver cr = getContext().getContentResolver();
+    JSArray out = new JSArray();
+    try {
+      for (int k = 0; k < in.length(); k++) {
+        JSObject o = new JSObject();
+        String s = in.getString(k);
+        o.put("uri", s);
+        boolean ok = false;
+        long size = -1;
+        try (android.content.res.AssetFileDescriptor afd = cr.openAssetFileDescriptor(Uri.parse(s), "r")) {
+          ok = afd != null;
+          if (afd != null) size = afd.getLength();
+        } catch (Exception ignored) {}
+        if (ok && size < 0) size = MediaServer.size(cr, Uri.parse(s));
+        o.put("ok", ok);
+        o.put("size", size);
+        out.put(o);
+      }
+    } catch (Exception e) { call.reject(e.getMessage()); return; }
+    JSObject ret = new JSObject();
+    ret.put("files", out);
+    call.resolve(ret);
   }
 
   @ActivityCallback
@@ -110,6 +141,8 @@ public class RenderPlugin extends Plugin {
       JSObject o = new JSObject();
       o.put("uri", u.toString());
       o.put("name", name);
+      o.put("size", MediaServer.size(cr, u));
+      o.put("type", cr.getType(u));
       arr.put(o);
     }
     JSObject ret = new JSObject();
@@ -154,7 +187,7 @@ public class RenderPlugin extends Plugin {
   private void walk(ContentResolver cr, Uri tree, String docId, int depth, JSArray arr) {
     if (depth > 6 || arr.length() > 4000) return;
     Uri kids = DocumentsContract.buildChildDocumentsUriUsingTree(tree, docId);
-    try (Cursor c = cr.query(kids, new String[] {DocumentsContract.Document.COLUMN_DOCUMENT_ID, DocumentsContract.Document.COLUMN_DISPLAY_NAME, DocumentsContract.Document.COLUMN_MIME_TYPE}, null, null, null)) {
+    try (Cursor c = cr.query(kids, new String[] {DocumentsContract.Document.COLUMN_DOCUMENT_ID, DocumentsContract.Document.COLUMN_DISPLAY_NAME, DocumentsContract.Document.COLUMN_MIME_TYPE, DocumentsContract.Document.COLUMN_SIZE}, null, null, null)) {
       if (c == null) return;
       while (c.moveToNext()) {
         String id = c.getString(0), name = c.getString(1), mime = c.getString(2);
@@ -166,6 +199,8 @@ public class RenderPlugin extends Plugin {
         JSObject o = new JSObject();
         o.put("name", name);
         o.put("uri", DocumentsContract.buildDocumentUriUsingTree(tree, id).toString());
+        o.put("size", c.isNull(3) ? -1 : c.getLong(3));
+        o.put("type", mime);
         arr.put(o);
       }
     } catch (Exception ignored) {}
@@ -268,6 +303,10 @@ public class RenderPlugin extends Plugin {
     int W = job.optInt("width", 1920), H = job.optInt("height", 1080);
     int bitrate = job.optInt("bitrate", 25_000_000);
     long introUs = job.optLong("introUs", 0);
+    long introFadeUs = job.optLong("introFadeUs", 0), outroFadeUs = job.optLong("outroFadeUs", 0);
+    long editUs = 0;
+    JSONArray clipsAll = job.getJSONArray("clips");
+    for (int i = 0; i < clipsAll.length(); i++) editUs += clipsAll.getJSONObject(i).getLong("endUs") - clipsAll.getJSONObject(i).getLong("startUs");
     String name = job.optString("name", "Multicam.mp4");
 
     Presentation pres = Presentation.createForWidthAndHeight(W, H, Presentation.LAYOUT_SCALE_TO_FIT);
@@ -283,7 +322,8 @@ public class RenderPlugin extends Plugin {
     if (!audioOnly) {
       List<EditedMediaItem> video = new ArrayList<>();
       String intro = job.optString("introVideo", "");
-      if (!intro.isEmpty()) video.add(videoItem(Uri.parse(intro), -1, -1, ImmutableList.of(pres)));
+      // com transição, a vinheta entra só até o ponto em que começa a sumir; os últimos segundos vão por cima do vídeo (overlay)
+      if (!intro.isEmpty()) video.add(introFadeUs > 0 ? videoItem(Uri.parse(intro), 0, introUs, ImmutableList.of(pres)) : videoItem(Uri.parse(intro), -1, -1, ImmutableList.of(pres)));
       JSONArray clips = job.getJSONArray("clips");
       for (int i = 0; i < clips.length(); i++) {
         JSONObject c = clips.getJSONObject(i);
@@ -301,7 +341,7 @@ public class RenderPlugin extends Plugin {
         video.add(videoItem(Uri.parse(c.getString("uri")), c.getLong("startUs"), c.getLong("endUs"), fx));
       }
       String outro = job.optString("outroVideo", "");
-      if (!outro.isEmpty()) video.add(videoItem(Uri.parse(outro), -1, -1, ImmutableList.of(pres)));
+      if (!outro.isEmpty()) video.add(outroFadeUs > 0 ? videoItem(Uri.parse(outro), outroFadeUs, -1, ImmutableList.of(pres)) : videoItem(Uri.parse(outro), -1, -1, ImmutableList.of(pres)));
       seqs.add(EditedMediaItemSequence.withVideoFrom(video));
     }
 
@@ -319,15 +359,29 @@ public class RenderPlugin extends Plugin {
       List<EditedMediaItem> items = new ArrayList<>();
       if (silence != null) items.add(audioItem(silence, -1, -1, 0f, -1));
       items.add(audioItem(Uri.parse(a.getString("uri")), a.getLong("startUs"), a.getLong("endUs"), (float) a.optDouble("gainDb", 0), a.optInt("sel", -1)));
-      if (i == 0 && !job.optString("outroAudio", "").isEmpty()) {
+      if (i == 0 && outroFadeUs <= 0 && !job.optString("outroAudio", "").isEmpty()) {
         items.add(audioItem(Uri.parse(job.getString("outroAudio")), -1, -1, 0f, -1));
       }
+      seqs.add(EditedMediaItemSequence.withAudioFrom(items));
+    }
+
+    // encerramento com transição: o áudio dele começa junto com a entrada da imagem (alguns segundos antes do fim da conversa)
+    String outroAudio = job.optString("outroAudio", "");
+    if (outroFadeUs > 0 && !outroAudio.isEmpty()) {
+      long at = Math.max(0, introUs + editUs - outroFadeUs);
+      List<EditedMediaItem> items = new ArrayList<>();
+      if (at > 0) items.add(audioItem(Uri.fromFile(silenceWav(ctx, at)), -1, -1, 0f, -1));
+      items.add(audioItem(Uri.parse(outroAudio), -1, -1, 0f, -1));
       seqs.add(EditedMediaItemSequence.withAudioFrom(items));
     }
 
     Composition.Builder cb = new Composition.Builder(seqs);
     List<androidx.media3.effect.TextureOverlay> overlays = new ArrayList<>();
     JSONArray ov = job.optJSONArray("overlays");
+    if (!audioOnly && introFadeUs > 0 && !job.optString("introVideo", "").isEmpty())
+      overlays.add(new VideoFade(ctx, Uri.parse(job.getString("introVideo")), introUs, introUs, introFadeUs, false, W, H));
+    if (!audioOnly && outroFadeUs > 0 && !job.optString("outroVideo", "").isEmpty())
+      overlays.add(new VideoFade(ctx, Uri.parse(job.getString("outroVideo")), Math.max(0, introUs + editUs - outroFadeUs), 0, outroFadeUs, true, W, H));
     if (!audioOnly && ov != null && ov.length() > 0) overlays.add(new LowerThirds(ov, W, H));
     JSONObject tail = job.optJSONObject("tail");
     if (!audioOnly && tail != null) {
@@ -415,7 +469,9 @@ public class RenderPlugin extends Plugin {
   private EditedMediaItem videoItem(Uri uri, long startUs, long endUs, List<Effect> fx) {
     MediaItem.Builder mb = new MediaItem.Builder().setUri(uri);
     if (startUs >= 0) {
-      mb.setClippingConfiguration(new MediaItem.ClippingConfiguration.Builder().setStartPositionUs(startUs).setEndPositionUs(endUs).build());
+      MediaItem.ClippingConfiguration.Builder cc = new MediaItem.ClippingConfiguration.Builder().setStartPositionUs(startUs);
+      if (endUs > 0) cc.setEndPositionUs(endUs);
+      mb.setClippingConfiguration(cc.build());
     }
     return new EditedMediaItem.Builder(mb.build())
         .setRemoveAudio(true)
@@ -646,6 +702,54 @@ public class RenderPlugin extends Plugin {
       m.postScale(1f / a, 1f);
       m.postTranslate(2f * x, -2f * y);
       return m;
+    }
+  }
+
+  /**
+   * Transição da vinheta: mostra os quadros do vídeo por cima da edição durante durUs,
+   * com opacidade 100% → 0% (abertura) ou 0% → 100% (encerramento).
+   */
+  private static final class VideoFade extends BitmapOverlay {
+    private final android.media.MediaMetadataRetriever mr = new android.media.MediaMetadataRetriever();
+    private final long at, src, dur;
+    private final boolean in;
+    private final int W, H;
+    private final Bitmap empty;
+    private Bitmap last;
+    private long lastKey = Long.MIN_VALUE;
+
+    VideoFade(Context ctx, Uri uri, long atUs, long srcUs, long durUs, boolean fadeIn, int W, int H) {
+      this.at = atUs; this.src = srcUs; this.dur = durUs; this.in = fadeIn; this.W = W; this.H = H;
+      empty = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888);
+      try { mr.setDataSource(ctx, uri); } catch (Exception ignored) {}
+    }
+
+    private boolean on(long t) { return t >= at && t < at + dur; }
+
+    @Override
+    public Bitmap getBitmap(long t) {
+      if (!on(t)) return empty;
+      long key = (t - at) / 40_000L;   // um quadro a cada 40 ms basta para a transição
+      if (key == lastKey && last != null) return last;
+      lastKey = key;
+      Bitmap b = null;
+      long st = src + (t - at);
+      try {
+        if (android.os.Build.VERSION.SDK_INT >= 27) b = mr.getScaledFrameAtTime(st, android.media.MediaMetadataRetriever.OPTION_CLOSEST, W, H);
+        else b = mr.getFrameAtTime(st, android.media.MediaMetadataRetriever.OPTION_CLOSEST);
+      } catch (Exception ignored) {}
+      if (b == null) return last != null ? last : empty;
+      if (b.getWidth() != W || b.getHeight() != H) b = Bitmap.createScaledBitmap(b, W, H, true);
+      if (b.getConfig() != Bitmap.Config.ARGB_8888) b = b.copy(Bitmap.Config.ARGB_8888, false);
+      last = b;
+      return b;
+    }
+
+    @Override
+    public OverlaySettings getOverlaySettings(long t) {
+      float a = 0f;
+      if (on(t)) { float k = (t - at) / (float) dur; a = in ? k : 1f - k; }
+      return new StaticOverlaySettings.Builder().setAlphaScale(Math.max(0f, Math.min(1f, a))).build();
     }
   }
 

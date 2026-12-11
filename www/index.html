@@ -45,9 +45,11 @@ h1{font-size:clamp(22px,3vw,32px)}h2{font-size:18px;margin-bottom:10px}
 .mon.proc #lutCv.on{display:block}
 .modes{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}.modes button{border:0;border-radius:0;min-height:40px;padding:0 16px;font-weight:600}
 .modes button[aria-selected=true]{background:var(--tally);color:#fff}
-body.cmode .deck>.card.stats,body.cmode #finCard,body.cmode .card.tl,body.cmode .grid>.card:not(#renderCard),body.cmode .cams,body.cmode #undo,body.cmode #pvIntro,body.cmode #pvOutro{display:none}
-body.cmode .grid{grid-template-columns:minmax(0,1fr)}
+body.cmode #finCard,body.cmode .card.tl,body.cmode .grid,body.cmode .cams,body.cmode #undo,body.cmode #pvIntro,body.cmode #pvOutro{display:none}
+body.xmode #finCard,body.xmode .card.tl,body.xmode .grid,body.xmode .cams,body.xmode #undo{display:none}
 body:not(.cmode) #colorCard{display:none}
+body:not(.xmode) #renderCard{display:none}
+#renderCard{align-content:start}
 #colorCard{display:grid;gap:10px;align-content:start}
 #ccv{width:100%;height:46px;display:block;border-radius:6px;background:var(--bg);cursor:pointer;touch-action:pan-y}
 .gr{display:grid;grid-template-columns:96px minmax(0,1fr) 64px;gap:8px;align-items:center;font-size:13px}
@@ -172,7 +174,7 @@ body.homeOn{overflow:hidden}
 </div>
 <div class="wrap">
  <div class="top"><div style="display:flex;align-items:center;gap:10px"><button id="homeBtn" class="back" aria-label="Voltar para o início">← Início</button><h1>Multicam mobile</h1>
-   <div class="modes" role="tablist" aria-label="Área de trabalho"><button id="mEdit" role="tab" aria-selected="true">Edição</button><button id="mColor" role="tab" aria-selected="false">Color</button></div></div><span class="note" id="demoNote">Dados de exemplo — carregue os áudios do episódio para começar.</span>
+   <div class="modes" role="tablist" aria-label="Área de trabalho"><button id="mEdit" role="tab" aria-selected="true">Edição</button><button id="mColor" role="tab" aria-selected="false">Color</button><button id="mExport" role="tab" aria-selected="false">Exportar</button></div></div><span class="note" id="demoNote">Dados de exemplo — carregue os áudios do episódio para começar.</span>
   <div class="proj"><span class="note" id="saveState"></span><span id="projName" class="note" style="font-weight:600;color:var(--ink)"></span><button id="saveBtn">Salvar projeto</button></div></div>
 
  <div class="deck">
@@ -196,6 +198,22 @@ body.homeOn{overflow:hidden}
     <button id="lutBtn" aria-pressed="false">S-Log3 Cine para Rec. 709</button>
     <button id="pvIntro">▶ Abertura</button><button id="pvOutro">▶ Encerramento</button>
    </div>
+  </div>
+  <div class="card fin" id="renderCard">
+   <h2>Exportar vídeo</h2>
+   <label class="chk"><input type="checkbox" id="rLut" checked><span>Aplicar S-Log3 Cine para Rec. 709 nas câmeras</span></label>
+   <label>Resolução</label>
+   <select id="rRes"><option value="1080">1080p · 25 Mbps (padrão)</option><option value="2160">4K · 50 Mbps</option></select>
+   <div class="note" id="linkTxt" style="margin-top:8px"></div>
+   <div class="row2" style="margin-top:6px"><button id="linkDir">Escolher pasta do episódio</button><button id="linkBtn">Escolher arquivos</button></div>
+   <div class="note" style="margin-top:4px">Na pasta, o app encontra sozinho os vídeos e áudios (inclusive nas subpastas). Em "Escolher arquivos", toque e segure para marcar vários.</div>
+   <label style="margin-top:10px">Salvar o vídeo em</label>
+   <div class="row2"><button id="outDir">Filmes/Multicam</button><button id="outReset">Usar Filmes/Multicam</button></div>
+   <button id="rTest" style="width:100%;margin-top:8px">Teste rápido: renderizar só 1 minuto</button>
+   <div class="row2" style="margin-top:8px"><button class="pri" id="rGo">Renderizar vídeo (MP4)</button><button id="rAudio">Só o áudio (M4A)</button></div>
+   <div class="bar2"><i id="rBar"></i></div>
+   <div id="rMsg" class="note" style="margin-top:6px;min-height:1.4em"></div>
+   <button id="rCancel" hidden style="width:100%;margin-top:6px">Cancelar render</button>
   </div>
   <div class="card" id="colorCard">
    <h2 style="margin:0">Correção de cor</h2>
@@ -327,22 +345,7 @@ body.homeOn{overflow:hidden}
    <div class="ctrl"><button class="pri" id="xml">Baixar XML p/ Premiere</button><button id="share" hidden>Enviar para…</button><button id="copy">Copiar XML</button></div>
    <textarea id="out" hidden readonly></textarea>
   </div>
-  <div class="card fin" id="renderCard">
-   <h2>4 · Exportar vídeo</h2>
-   <label class="chk"><input type="checkbox" id="rLut" checked><span>Aplicar S-Log3 Cine para Rec. 709 nas câmeras</span></label>
-   <label>Resolução</label>
-   <select id="rRes"><option value="1080">1080p · 25 Mbps (padrão)</option><option value="2160">4K · 50 Mbps</option></select>
-   <div class="note" id="linkTxt" style="margin-top:8px"></div>
-   <div class="row2" style="margin-top:6px"><button id="linkDir">Escolher pasta do episódio</button><button id="linkBtn">Escolher arquivos</button></div>
-   <div class="note" style="margin-top:4px">Na pasta, o app encontra sozinho os vídeos e áudios (inclusive nas subpastas). Em "Escolher arquivos", toque e segure para marcar vários.</div>
-   <label style="margin-top:10px">Salvar o vídeo em</label>
-   <div class="row2"><button id="outDir">Filmes/Multicam</button><button id="outReset">Usar Filmes/Multicam</button></div>
-   <button id="rTest" style="width:100%;margin-top:8px">Teste rápido: renderizar só 1 minuto</button>
-   <div class="row2" style="margin-top:8px"><button class="pri" id="rGo">Renderizar vídeo (MP4)</button><button id="rAudio">Só o áudio (M4A)</button></div>
-   <div class="bar2"><i id="rBar"></i></div>
-   <div id="rMsg" class="note" style="margin-top:6px;min-height:1.4em"></div>
-   <button id="rCancel" hidden style="width:100%;margin-top:6px">Cancelar render</button>
-  </div>
+
  </div>
 </div>
 
@@ -894,9 +897,11 @@ $('clipMerge').onclick=()=>{const i=selIdx();if(i<=0||!cuts[i-1].cam)return;undo
 $('clipClose').onclick=()=>{sel=null;render()};
 // ---------- aba Color ----------
 let colSeg=-1,grScope='clip',grUndo=false;
-function setMode(m){const c=m==='color';document.body.classList.toggle('cmode',c);$('mEdit').setAttribute('aria-selected',String(!c));$('mColor').setAttribute('aria-selected',String(c));
+function setMode(m){const c=m==='color',x=m==='export';document.body.classList.toggle('cmode',c);document.body.classList.toggle('xmode',x);
+  $('mEdit').setAttribute('aria-selected',String(m==='edit'));$('mColor').setAttribute('aria-selected',String(c));$('mExport').setAttribute('aria-selected',String(x));
+  if(x){grAB=false;$('cAB').setAttribute('aria-pressed','false');render();window.scrollTo({top:0,behavior:'smooth'});return}
   if(c){procStart();colSeg=segAt(now());colUI();window.scrollTo({top:0,behavior:'smooth'})}else{grAB=false;$('cAB').setAttribute('aria-pressed','false');render()}}
-$('mEdit').onclick=()=>setMode('edit');$('mColor').onclick=()=>setMode('color');
+$('mEdit').onclick=()=>setMode('edit');$('mColor').onclick=()=>setMode('color');$('mExport').onclick=()=>setMode('export');
 function grTarget(){const j=colSeg;if(j<0||!cuts[j]||!cuts[j].cam)return null;const c=cuts[j].cam;
   return {j,c,cur:grScope==='clip'?(cuts[j].gr||camGr[c]||GR0):(camGr[c]||GR0)}}
 function colStrip(){const cv=$('ccv'),r=devicePixelRatio||1,W=cv.clientWidth,H=46;if(!W)return;

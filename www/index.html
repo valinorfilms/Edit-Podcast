@@ -152,7 +152,10 @@ body.homeOn{overflow:hidden}
 .adjbox{margin-top:8px;padding:12px;border:2px dashed var(--c3);border-radius:10px}
 .gn2{display:grid;grid-template-columns:auto minmax(0,1fr) 56px;gap:8px;align-items:center;margin:8px 0}.gn2 input{min-height:44px;padding:0;accent-color:var(--tally)}.gn2 output{text-align:right;font-weight:600}
 .row3{display:grid;grid-template-columns:minmax(0,1fr) 64px 72px;gap:8px}.row3 input[type=color]{padding:4px;min-height:44px}
-@media(max-width:760px){.deck{grid-template-columns:1fr}}
+/* Essenciais: mesma altura do monitor; o conteúdo rola por dentro */
+.deck>#finCard{height:0;min-height:100%;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.deck>#finCard::-webkit-scrollbar{width:8px}.deck>#finCard::-webkit-scrollbar-thumb{background:var(--line);border-radius:8px}
+@media(max-width:760px){.deck{grid-template-columns:1fr}.deck>#finCard{height:auto;min-height:0;max-height:70vh}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>

@@ -203,7 +203,20 @@ body.homeOn{overflow:hidden}
    <h2>Exportar vídeo</h2>
    <label class="chk"><input type="checkbox" id="rLut" checked><span>Aplicar S-Log3 Cine para Rec. 709 nas câmeras</span></label>
    <label>Resolução</label>
-   <select id="rRes"><option value="1080">1080p · 25 Mbps (padrão)</option><option value="2160">4K · 50 Mbps</option></select>
+   <input type="hidden" id="rRes" value="1080"><input type="hidden" id="rQ" value="high">
+   <div class="pace" role="group" aria-label="Resolução">
+    <button data-rr="1080"><b>1080p</b><small>1920 × 1080</small></button>
+    <button data-rr="1440"><b>2K</b><small>2560 × 1440</small></button>
+    <button data-rr="2160"><b>4K</b><small>3840 × 2160</small></button>
+   </div>
+   <label>Qualidade</label>
+   <div class="pace" role="group" aria-label="Qualidade" style="grid-template-columns:repeat(4,minmax(0,1fr))">
+    <button data-rq="low"><b>Baixa</b><small>10 Mbps</small></button>
+    <button data-rq="mid"><b>Média</b><small>20 Mbps</small></button>
+    <button data-rq="high"><b>Alta</b><small>30 Mbps</small></button>
+    <button data-rq="super"><b>Super</b><small>50 Mbps</small></button>
+   </div>
+   <div class="note" id="rOut" style="margin-top:6px"></div>
    <div class="note" id="linkTxt" style="margin-top:8px"></div>
    <div class="row2" style="margin-top:6px"><button id="linkDir">Escolher pasta do episódio</button><button id="linkBtn">Escolher arquivos</button></div>
    <div class="note" style="margin-top:4px">Na pasta, o app encontra sozinho os vídeos e áudios (inclusive nas subpastas). Em "Escolher arquivos", toque e segure para marcar vários.</div>
@@ -355,6 +368,7 @@ const $=id=>document.getElementById(id);
 const HOP=0.1, FH=0.01, SYNC_SEC=600, COL={1:'#8a96a3',2:'#3d8bfd',3:'#f29f3a',4:'#3fae6a'}, CAMS=[1,2,3,4];
 let tracks=[], dur=0, cuts=[], undo=[], zoom=1, playing=false, demo=true;
 // enquadramento: por câmera (track inteira) e, se o trecho tiver o seu, cuts[i].tf manda
+const RES={1080:[1920,1080],1440:[2560,1440],2160:[3840,2160]},QB={low:10e6,mid:20e6,high:30e6,super:50e6};
 let camTf={};const TF0={s:100,r:0,x:0,y:0};
 // correção de cor: por câmera (camGr) e por plano (cuts[i].gr)
 let camGr={},grAB=false;const GR0={e:0,c:0,h:0,s:0,a:100,t:0};
@@ -1144,7 +1158,7 @@ function snapshot(){
   return {v:1,savedAt:Date.now(),
     tracks:tracks.map(t=>({name:t.name,src:t.src||t.name,role:t.role,cam:t.cam,gain:t.gain,off:t.off,mute:!!t.mute,sel:t.sel??-1,kind:t.kind,ch:t.ch,lv:t.lv,fine:t.fine||null,h:t.h||null})),
     cuts,fields:Object.fromEntries(FIELDS.map(k=>[k,$(k).value])),split:$('splitLR').checked,
-    style,pace,vnames:{...vnames},camTf,camGr,lutLib:usedLuts(),lut,pos:now(),lts,nativeUris,idn,rLut:$('rLut').checked,rRes:$('rRes').value,
+    style,pace,vnames:{...vnames},camTf,camGr,lutLib:usedLuts(),lut,pos:now(),lts,nativeUris,idn,rLut:$('rLut').checked,rRes:$('rRes').value,rQ:$('rQ').value,
     name:curMeta&&curMeta.name,cat:curMeta&&curMeta.cat};
 }
 const hhmm=d=>new Date(d).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
@@ -1169,7 +1183,7 @@ async function restoreProject(){
   if(s.style){style=normStyle(s.style);document.querySelectorAll('.sty button').forEach(b=>b.classList.toggle('sel',b.dataset.s===style));$('styNote').textContent=STYLES[style].note}
   pace=s.pace||null;document.querySelectorAll('.pace button[data-p]').forEach(b=>b.classList.toggle('sel',b.dataset.p===pace));
   document.querySelectorAll('.dyn button').forEach(b=>b.classList.toggle('sel',+b.dataset.v===num('maxShot')));
-  lts=s.lts||[];nativeUris=s.nativeUris||{};if(s.idn)idn={...idn,...s.idn};idnUI();if(s.rLut!=null)$('rLut').checked=s.rLut;if(s.rRes)$('rRes').value=s.rRes;ltList();
+  lts=s.lts||[];nativeUris=s.nativeUris||{};if(s.idn)idn={...idn,...s.idn};idnUI();if(s.rLut!=null)$('rLut').checked=s.rLut;$('rRes').value=RES[s.rRes]?s.rRes:'1080';$('rQ').value=QB[s.rQ]?s.rQ:'high';outInfo();ltList();
   setLut(!!s.lut);cuts=s.cuts||[];camTf=s.camTf||{};camGr=s.camGr||{};if(s.lutLib){Object.assign(lutLib,s.lutLib);saveLutLib()}lutSel();if(Object.keys(camGr).length||cuts.some(k=>k.gr))procStart();undo=[];buildAudio();trackList();vt=s.pos||0;render();
   $('saveState').textContent='Salvo às '+hhmm(s.savedAt);
   msg(`Projeto restaurado (salvo às ${hhmm(s.savedAt)}). O corte e os ajustes estão aqui. Para ouvir, assistir ou sincronizar, escolha os mesmos arquivos de novo.`);
@@ -1385,11 +1399,20 @@ async function linkFolder(){
 $('linkBtn').onclick=linkFiles;$('linkDir').onclick=linkFolder;
 // pasta de destino do render (fica guardada no aparelho)
 const outDir=()=>{try{return JSON.parse(localStorage.getItem('mmOutDir')||'null')}catch(e){return null}};
+// resolução e qualidade do render
+function outInfo(){const r=$('rRes').value,q=$('rQ').value,R=RES[r],b=QB[q];
+  document.querySelectorAll('[data-rr]').forEach(x=>{x.classList.toggle('sel',x.dataset.rr===r);x.setAttribute('aria-pressed',String(x.dataset.rr===r))});
+  document.querySelectorAll('[data-rq]').forEach(x=>{x.classList.toggle('sel',x.dataset.rq===q);x.setAttribute('aria-pressed',String(x.dataset.rq===q))});
+  const {t0,t1}=edge(),secs=Math.max(0,t1-t0)+(idn.intro?idn.intro.dur:0)+(idn.outro?idn.outro.dur:0),mb=(b+320e3)/8/1e6;
+  $('rOut').textContent=`Saída: ${R[0]} × ${R[1]} · ${b/1e6} Mbps · H.264 · cerca de ${Math.round(mb*60)} MB por minuto`+(secs>0?` (episódio inteiro: ~${(mb*secs/1000).toFixed(1).replace('.',',')} GB)`:'')+'.'+(r==='2160'&&b<30e6?' Para 4K, Alta ou Super dá um resultado melhor.':'')}
+document.querySelectorAll('[data-rr]').forEach(x=>x.onclick=()=>{$('rRes').value=x.dataset.rr;dirty=true;outInfo()});
+document.querySelectorAll('[data-rq]').forEach(x=>x.onclick=()=>{$('rQ').value=x.dataset.rq;dirty=true;outInfo()});
+outInfo();
 function outUI(){const d=outDir();$('outDir').textContent=d?d.name:'Filmes/Multicam';$('outReset').hidden=!d}
 $('outDir').onclick=async()=>{if(!RENDER)return;try{const r=await RENDER.pickOutFolder();localStorage.setItem('mmOutDir',JSON.stringify({uri:r.uri,name:r.name}));outUI()}catch(e){}};
 $('outReset').onclick=()=>{try{localStorage.removeItem('mmOutDir')}catch(e){}outUI()};outUI();
 function buildJob(audioOnly,testSec){
-  const e=edge(),t0=e.t0,t1=testSec?Math.min(e.t1,e.t0+testSec):e.t1,intro=idn.intro?idn.intro.dur:0,k4=$('rRes').value==='2160';
+  const e=edge(),t0=e.t0,t1=testSec?Math.min(e.t1,e.t0+testSec):e.t1,intro=idn.intro?idn.intro.dur:0,R=RES[$('rRes').value]||RES[1080],BR=QB[$('rQ').value]||QB.high;
   const clips=[];
   for(let i=0;i<cuts.length-1;i++){const c=cuts[i].cam;if(!c||cuts[i].t>=t1)continue;const off=+$('o'+c).value||0,b=Math.min(cuts[i+1].t,t1);
     const tf=cuts[i].tf||camTf[c],gr=cuts[i].gr||camGr[c];
@@ -1397,7 +1420,7 @@ function buildJob(audioOnly,testSec){
   const audios=tracks.filter(t=>t.role!=='x').map(t=>({uri:nativeUris[t.src||t.name],startUs:Math.round(Math.max(0,t0+t.off)*1e6),endUs:Math.round(Math.max(0,t1+t.off)*1e6),gainDb:t.gain||0,sel:t.sel??-1}));
   const overlays=lts.flatMap(ltCards).filter(c=>c.t<t1&&c.t+c.d>t0).map(c=>({png:cardPng(c),startUs:Math.round((intro+Math.max(0,c.t-t0))*1e6),endUs:Math.round((intro+Math.min(t1,c.t+c.d)-t0)*1e6)}));
   const od=outDir();
-  return {name:`${projBase()}${testSec?' - TESTE':''}.${audioOnly?'m4a':'mp4'}`,outTree:od?od.uri:'',outLabel:od?od.name:'',audioOnly,width:k4?3840:1920,height:k4?2160:1080,bitrate:k4?50e6:25e6,lut:$('rLut').checked,
+  return {name:`${projBase()}${testSec?' - TESTE':''}.${audioOnly?'m4a':'mp4'}`,outTree:od?od.uri:'',outLabel:od?od.name:'',audioOnly,width:R[0],height:R[1],bitrate:BR,lut:$('rLut').checked,
     introUs:Math.round(intro*1e6),introVideo:idn.intro?nativeUris[idn.intro.name]||'':'',introAudio:idn.intro?nativeUris[idn.intro.name]||'':'',
     outroVideo:idn.outro?nativeUris[idn.outro.name]||'':'',outroAudio:idn.outro?nativeUris[idn.outro.name]||'':'',
     luts:Object.fromEntries(Object.entries(usedLuts()).map(([id,l])=>[id,l.b64])),clips,audios,overlays,tail:null};
@@ -1427,7 +1450,7 @@ if(RENDER){
 }else{['rGo','rAudio','linkBtn','linkDir','outDir','rTest'].forEach(id=>$(id).disabled=true)}
 $('rGo').onclick=()=>doRender(false);$('rTest').onclick=()=>doRender(false,60);$('rAudio').onclick=()=>doRender(true);
 $('rCancel').onclick=async()=>{try{await RENDER.cancel()}catch(e){}rendering=false;$('rCancel').hidden=true;$('rMsg').textContent='Render cancelado.'};
-setInterval(()=>{if(!rendering){inOutTxt();linkTxt()}},2000);ltList();idnUI();
+setInterval(()=>{if(!rendering){inOutTxt();linkTxt();if(document.body.classList.contains('xmode'))outInfo()}},2000);ltList();idnUI();
 
 // ---------- tela inicial: novo projeto e projetos salvos ----------
 let hCat=null,fromEditor=false;

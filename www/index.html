@@ -45,7 +45,7 @@ h1{font-size:clamp(22px,3vw,32px)}h2{font-size:18px;margin-bottom:10px}
 .mon.proc #lutCv.on{display:block}
 .modes{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}.modes button{border:0;border-radius:0;min-height:40px;padding:0 16px;font-weight:600}
 .modes button[aria-selected=true]{background:var(--tally);color:#fff}
-body.cmode .deck>.card.stats,body.cmode .card.tl,body.cmode .grid>.card:not(#renderCard),body.cmode .cams,body.cmode #undo,body.cmode #pvIntro,body.cmode #pvOutro{display:none}
+body.cmode .deck>.card.stats,body.cmode #finCard,body.cmode .card.tl,body.cmode .grid>.card:not(#renderCard),body.cmode .cams,body.cmode #undo,body.cmode #pvIntro,body.cmode #pvOutro{display:none}
 body.cmode .grid{grid-template-columns:minmax(0,1fr)}
 body:not(.cmode) #colorCard{display:none}
 #colorCard{display:grid;gap:10px;align-content:start}
@@ -217,14 +217,25 @@ body.homeOn{overflow:hidden}
    <div class="note">Exposição em stops. Temperatura: negativo esfria (azul), positivo esquenta (laranja). Saturação 100 = original.</div>
    <div class="crow"><button id="cReset">Redefinir</button><button id="cFollow" hidden>Usar o da câmera neste plano</button><button id="cToCam" hidden>Aplicar este na câmera inteira</button></div>
   </div>
-  <div class="card stats">
-   <h2>Resultado do corte</h2>
-   <div><div class="big" id="nShots">0</div><div class="note">planos · mediana <b id="med">0</b> s</div></div>
-   <div class="bar" id="share"></div>
-   <div id="shareTxt"></div>
-   <div class="note">A câmera segue quem está falando. Quando duas pessoas falam juntas, ou alguém fala por muito tempo, entra o plano aberto (Cam01).</div>
-   <div class="ctrl"><button class="pri" id="xml">Baixar XML p/ Premiere</button><button id="share" hidden>Enviar para…</button><button id="copy">Copiar XML</button></div>
-   <textarea id="out" hidden readonly></textarea>
+  <div class="card fin" id="finCard">
+   <h2>Essenciais</h2>
+   <label>Abertura e encerramento (opcional)</label>
+   <div class="pickrow"><label class="pick">Vinheta de abertura<span class="fn" id="fnIntro">nenhuma</span><input type="file" id="inIntro" accept="video/*"></label><button class="clr" data-xclr="intro" hidden>Limpar</button></div>
+   <div class="pickrow"><label class="pick">Encerramento<span class="fn" id="fnOutro">nenhum</span><input type="file" id="inOutro" accept="video/*"></label><button class="clr" data-xclr="outro" hidden>Limpar</button></div>
+   <label>Lower third</label>
+   <div class="row3"><select id="ltDesign" aria-label="Formato do lower third"><option value="canto">Canto, com anel</option><option value="centro">Centralizado</option></select>
+    <input type="color" id="ltColor" value="#3B67DA" aria-label="Cor do lower third"><input id="ltSecs" value="6" inputmode="decimal" aria-label="Duração em segundos"></div>
+   <div class="note">Formato, cor e duração (s) valem para todos os lower thirds.</div>
+   <label>Lower thirds (nome e cargo)</label>
+   <div id="lts"></div>
+   <div id="ltAdj" class="adjbox" hidden>
+    <b>Posição: <span id="adjName"></span></b>
+    <div class="note">Arraste o letreiro no monitor para mudar a posição.</div>
+    <div class="gn2"><span>Tamanho</span><input type="range" id="adjSize" min="60" max="160" step="5" value="100"><output id="adjSizeO">100%</output></div>
+    <div class="row2"><button id="adjReset">Posição padrão</button><button id="adjAll">Usar em todos</button></div>
+    <button class="pri" id="adjDone" style="width:100%;margin-top:6px">Pronto</button>
+   </div>
+   <div class="row2" style="margin-top:6px"><button id="ltHost">+ No começo da conversa</button><button id="ltHere">+ No ponto atual</button></div>
   </div>
  </div>
 
@@ -307,28 +318,17 @@ body.homeOn{overflow:hidden}
    </details>
    <label>Pasta do episódio no SSD</label><input id="base" value="" placeholder="Ex.: D:/Projetos/Episodio_22">
   </div>
-  <div class="card fin">
-   <h2>4 · Finalização</h2>
-   <label>Abertura e encerramento (opcional)</label>
-   <div class="pickrow"><label class="pick">Vinheta de abertura<span class="fn" id="fnIntro">nenhuma</span><input type="file" id="inIntro" accept="video/*"></label><button class="clr" data-xclr="intro" hidden>Limpar</button></div>
-   <div class="pickrow"><label class="pick">Encerramento<span class="fn" id="fnOutro">nenhum</span><input type="file" id="inOutro" accept="video/*"></label><button class="clr" data-xclr="outro" hidden>Limpar</button></div>
-   <label>Lower third</label>
-   <div class="row3"><select id="ltDesign" aria-label="Formato do lower third"><option value="canto">Canto, com anel</option><option value="centro">Centralizado</option></select>
-    <input type="color" id="ltColor" value="#3B67DA" aria-label="Cor do lower third"><input id="ltSecs" value="6" inputmode="decimal" aria-label="Duração em segundos"></div>
-   <div class="note">Formato, cor e duração (s) valem para todos os lower thirds.</div>
-   <label>Lower thirds (nome e cargo)</label>
-   <div id="lts"></div>
-   <div id="ltAdj" class="adjbox" hidden>
-    <b>Posição: <span id="adjName"></span></b>
-    <div class="note">Arraste o letreiro no monitor para mudar a posição.</div>
-    <div class="gn2"><span>Tamanho</span><input type="range" id="adjSize" min="60" max="160" step="5" value="100"><output id="adjSizeO">100%</output></div>
-    <div class="row2"><button id="adjReset">Posição padrão</button><button id="adjAll">Usar em todos</button></div>
-    <button class="pri" id="adjDone" style="width:100%;margin-top:6px">Pronto</button>
-   </div>
-   <div class="row2" style="margin-top:6px"><button id="ltHost">+ No começo da conversa</button><button id="ltHere">+ No ponto atual</button></div>
+  <div class="card stats">
+   <h2>Resultado do corte</h2>
+   <div><div class="big" id="nShots">0</div><div class="note">planos · mediana <b id="med">0</b> s</div></div>
+   <div class="bar" id="share"></div>
+   <div id="shareTxt"></div>
+   <div class="note">A câmera segue quem está falando. Quando duas pessoas falam juntas, ou alguém fala por muito tempo, entra o plano aberto (Cam01).</div>
+   <div class="ctrl"><button class="pri" id="xml">Baixar XML p/ Premiere</button><button id="share" hidden>Enviar para…</button><button id="copy">Copiar XML</button></div>
+   <textarea id="out" hidden readonly></textarea>
   </div>
   <div class="card fin" id="renderCard">
-   <h2>5 · Exportar vídeo</h2>
+   <h2>4 · Exportar vídeo</h2>
    <label class="chk"><input type="checkbox" id="rLut" checked><span>Aplicar S-Log3 Cine para Rec. 709 nas câmeras</span></label>
    <label>Resolução</label>
    <select id="rRes"><option value="1080">1080p · 25 Mbps (padrão)</option><option value="2160">4K · 50 Mbps</option></select>

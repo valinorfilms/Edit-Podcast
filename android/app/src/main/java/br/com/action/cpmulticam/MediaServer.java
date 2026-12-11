@@ -64,11 +64,20 @@ final class MediaServer {
         h.put("Content-Range", "bytes " + start + "-" + end + "/" + len);
       }
       FileInputStream in = afd.createInputStream();
-      long skip = start;
-      while (skip > 0) { long n = in.skip(skip); if (n <= 0) break; skip -= n; }
       long count = len >= 0 ? end - start + 1 : -1;
       if (count >= 0) h.put("Content-Length", String.valueOf(count));
-      InputStream body = count >= 0 ? new Limited(in, count) : in;
+      // O WebView do Android aplica o Range sozinho (pula os bytes iniciais do stream que devolvemos).
+      // s=0 (padrão): devolve desde o byte 0 até o fim pedido e deixa o WebView pular.
+      // s=1: nós mesmos pulamos (para versões do WebView que não pulam). O app testa qual funciona.
+      boolean selfSkip = "1".equals(req.getUrl().getQueryParameter("s"));
+      InputStream body;
+      if (selfSkip) {
+        long skip = start;
+        while (skip > 0) { long n = in.skip(skip); if (n <= 0) break; skip -= n; }
+        body = count >= 0 ? new Limited(in, count) : in;
+      } else {
+        body = len >= 0 ? new Limited(in, end + 1) : in;
+      }
       return new WebResourceResponse(mime, null, status, status == 206 ? "Partial Content" : "OK", h, body);
     } catch (Exception e) {
       return new WebResourceResponse("text/plain", "utf-8", 404, "Not Found", h, new java.io.ByteArrayInputStream(String.valueOf(e.getMessage()).getBytes()));

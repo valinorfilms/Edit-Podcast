@@ -406,7 +406,7 @@ const vids={1:$('v1'),2:$('v2'),3:$('v3'),4:$('v4')}, vnames={1:'C0001.MP4',2:'C
 class UF{constructor(o){this.name=o.name;this.uri=o.uri;this.size=o.size>=0?o.size:0;this.type=o.type||'';this.url='/_media/?u='+encodeURIComponent(o.uri)}
   slice(a=0,b){const me=this;if(b==null||(me.size&&b>me.size))b=me.size||b;
     return {arrayBuffer:async()=>{if(b!=null&&b<=a)return new ArrayBuffer(0);
-      const r=await fetch(me.url,{headers:{Range:`bytes=${a}-${b!=null?b-1:''}`}});if(!r.ok)throw new Error('não consegui ler '+me.name);
+      let r;try{r=await fetch(me.url,{headers:{Range:`bytes=${a}-${b!=null?b-1:''}`}})}catch(e){throw new Error('não consegui ler '+me.name+' ('+(e.message||e)+')')}if(!r.ok)throw new Error('não consegui ler '+me.name+' (HTTP '+r.status+(r.status===404?': o app perdeu o acesso ao arquivo; escolha de novo':'')+')');
       const buf=await r.arrayBuffer();return r.status===200&&a>0?buf.slice(a,b):buf}}}
   async arrayBuffer(){const r=await fetch(this.url);if(!r.ok)throw new Error('não consegui ler '+this.name);return r.arrayBuffer()}
   async text(){return new TextDecoder().decode(await this.arrayBuffer())}}
@@ -529,6 +529,13 @@ function ascFrom(d,es){let p=es.s+4;const len=()=>{let l=0,b;do{b=d.getUint8(p++
     else if(tag===5)return new Uint8Array(d.buffer.slice(p,p+l));
     else p+=l}
   return null}
+// descobre o codec de vídeo (avc1 = H.264, hvc1/hev1 = H.265, apch… = ProRes) para explicar quando o aparelho não toca
+const VCOD={avc1:'H.264',avc3:'H.264',hvc1:'H.265',hev1:'H.265',dvh1:'H.265 Dolby Vision',dvhe:'H.265 Dolby Vision',apch:'ProRes 422 HQ',apcn:'ProRes 422',apcs:'ProRes 422 LT',apco:'ProRes Proxy',ap4h:'ProRes 4444',ap4x:'ProRes 4444 XQ',av01:'AV1',vp09:'VP9',mp4v:'MPEG-4'};
+async function probeCodec(file){try{let pos=0,moov=null;
+  while(pos<file.size){const d=await rdv(file,pos,16);let z=d.getUint32(0);const t=S4(d,4);if(z===1)z=d.getUint32(8)*2**32+d.getUint32(12);else if(z===0)z=file.size-pos;if(z<8)break;if(t==='moov'){moov={pos,z};break}pos+=z}
+  if(!moov)return '';const d=await rdv(file,moov.pos,Math.min(moov.z,32e6)),u8=new Uint8Array(d.buffer);
+  for(let i=0;i+4<u8.length;i++){if(u8[i]===0x73&&u8[i+1]===0x74&&u8[i+2]===0x73&&u8[i+3]===0x64){const t=String.fromCharCode(u8[i+12],u8[i+13],u8[i+14],u8[i+15]);if(VCOD[t])return VCOD[t]}}
+  return ''}catch(e){return 'erro ao ler: '+(e.message||e)}}
 async function videoEnv(file,maxSec,onp,split){
   let pos=0,moov=null;
   while(pos<file.size){const d=await rdv(file,pos,16);let z=d.getUint32(0);const t=S4(d,4);if(z===1)z=d.getUint32(8)*2**32+d.getUint32(12);else if(z===0)z=file.size-pos;if(z<8)break;if(t==='moov'){moov={pos,z};break}pos+=z}
@@ -1099,7 +1106,14 @@ $('wavIn').onchange=async e=>{
 function setVid(c,f,restoring){if(!f)return;
   vfiles[c]=f;if(!restoring)dirty=true;if(vids[c].src)URL.revokeObjectURL(vids[c].src);vids[c].src=fileURL(f);vnames[c]=f.name;$('fn'+c).textContent=f.name;
   if(f.uri){vsrc[c]=ufMeta(f);nativeUris[f.name]=nativeUris[f.name]||f.uri}else delete vsrc[c];
-  vids[c].onerror=()=>msg('O tablet não consegue exibir o vídeo da Cam0'+c+' (pode ser ProRes, 10 bits 4:2:2 ou um codec sem suporte no aparelho; a sincronização ainda funciona). Para assistir, use uma cópia em H.264 ou H.265.');syncVideo(true)}
+  let tried=false;
+  vids[c].onerror=async()=>{const er=vids[c].error,code=er?er.code:0;
+    // 1ª tentativa falhou pelo leitor do app: tenta o endereço padrão do Capacitor antes de desistir
+    if(f.uri&&!tried&&window.Capacitor&&Capacitor.convertFileSrc){tried=true;vids[c].src=Capacitor.convertFileSrc(f.uri);return}
+    const cod=await probeCodec(f),why={1:'leitura interrompida',2:'erro de rede/leitura do arquivo',3:'o aparelho não conseguiu decodificar',4:'formato ou codec sem suporte neste aparelho'}[code]||'erro desconhecido';
+    msg(`Cam0${c}: o tablet não exibiu ${f.name}${cod?' ('+cod+')':''}: ${why} [código ${code}]. `+(/ProRes/.test(cod)?'ProRes não toca no Android: use uma cópia em H.264 ou H.265.':code===2?'O app não conseguiu ler o arquivo: veja se o SSD continua conectado e escolha o vídeo de novo.':'Se for 10 bits 4:2:2, use uma cópia em H.264 ou H.265 8 bits. A sincronização pelo áudio continua funcionando.'))};
+  vids[c].onloadeddata=()=>{if(vids[c].src)msg('Cam0'+c+': '+f.name+' carregado.')};
+  syncVideo(true)}
 document.querySelectorAll('.vin').forEach(inp=>inp.onchange=()=>setVid(inp.dataset.cam,inp.files[0]));
 ['o1','o2','o3','o4'].forEach(k=>$(k).onchange=()=>syncVideo(true));
 const clrVis=()=>document.querySelectorAll('[data-clr]').forEach(b=>b.hidden=!vfiles[b.dataset.clr]&&!(vnames[b.dataset.clr]&&vnames[b.dataset.clr]!=='C0001.MP4'));
@@ -1417,8 +1431,11 @@ async function nativePick(kind,multiple){const r=await RENDER.pickMedia({kind,mu
   return (r.files||[]).map(f=>{nativeUris[f.name]=f.uri;return new UF(f)})}
 if(RENDER){
   const hook=(inp,kind,fn)=>{const lab=inp.closest('label')||inp;
-    lab.addEventListener('click',async e=>{e.preventDefault();e.stopPropagation();
-      try{const fs=await nativePick(kind,inp.multiple);if(fs.length)fn(fs)}catch(err){if(!/cancel/i.test(String(err&&err.message||err)))msg('Não consegui abrir o arquivo: '+(err.message||err))}},true)};
+    lab.addEventListener('click',async e=>{if(inp._web){inp._web=false;return}e.preventDefault();e.stopPropagation();
+      try{const fs=await nativePick(kind,inp.multiple);if(fs.length)fn(fs)}
+      catch(err){if(/cancel/i.test(String(err&&err.message||err)))return;
+        // seletor do app falhou: usa o seletor normal (o arquivo funciona, só não fica guardado no projeto)
+        msg('O seletor do app falhou ('+(err.message||err)+'); abrindo o seletor padrão.');inp._web=true;inp.click()}},true)};
   document.querySelectorAll('.vin').forEach(inp=>hook(inp,'video',fs=>setVid(inp.dataset.cam,fs[0])));
   hook($('wavIn'),'audio',fs=>$('wavIn').onchange({target:{files:fs,value:''}}));
   hook($('inIntro'),'video',fs=>pickId('intro',fs[0]));hook($('inOutro'),'video',fs=>pickId('outro',fs[0]));

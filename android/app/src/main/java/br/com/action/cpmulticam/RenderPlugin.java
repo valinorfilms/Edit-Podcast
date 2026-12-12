@@ -90,6 +90,54 @@ public class RenderPlugin extends Plugin {
     startActivityForResult(call, i, "onPicked");
   }
 
+  /** Diz o que é o vídeo (codec, perfil, resolução) e se o aparelho tem decodificador para ele. */
+  @PluginMethod
+  public void probeVideo(PluginCall call) {
+    String uri = call.getString("uri", "");
+    new Thread(() -> {
+      android.media.MediaExtractor ex = new android.media.MediaExtractor();
+      JSObject ret = new JSObject();
+      try {
+        ex.setDataSource(getContext(), Uri.parse(uri), null);
+        for (int i = 0; i < ex.getTrackCount(); i++) {
+          android.media.MediaFormat f = ex.getTrackFormat(i);
+          String mime = f.getString(android.media.MediaFormat.KEY_MIME);
+          if (mime == null || !mime.startsWith("video/")) continue;
+          ret.put("mime", mime);
+          ret.put("width", f.containsKey("width") ? f.getInteger("width") : 0);
+          ret.put("height", f.containsKey("height") ? f.getInteger("height") : 0);
+          int prof = f.containsKey("profile") ? f.getInteger("profile") : -1;
+          ret.put("profile", prof);
+          // perfil direto do cabeçalho do codec (avcC/hvcC): 122 = H.264 4:2:2, 110 = H.264 10 bits, 4 = H.265 RExt (4:2:2)
+          int idc = -1;
+          java.nio.ByteBuffer csd = f.containsKey("csd-0") ? f.getByteBuffer("csd-0") : null;
+          if (csd != null && csd.limit() > 8) {
+            if (mime.contains("avc")) {
+              // Annex B: 00 00 00 01 67 <profile_idc>
+              for (int k = 0; k + 5 < csd.limit(); k++)
+                if (csd.get(k) == 0 && csd.get(k + 1) == 0 && csd.get(k + 2) == 1 && (csd.get(k + 3) & 0x1f) == 7) { idc = csd.get(k + 4) & 255; break; }
+            } else if (mime.contains("hevc")) {
+              for (int k = 0; k + 7 < csd.limit(); k++)
+                if (csd.get(k) == 0 && csd.get(k + 1) == 0 && csd.get(k + 2) == 1 && ((csd.get(k + 3) >> 1) & 0x3f) == 33) { idc = csd.get(k + 6) & 0x1f; break; }
+            }
+          }
+          ret.put("profileIdc", idc);
+          if (f.containsKey("frame-rate")) { try { ret.put("fps", f.getInteger("frame-rate")); } catch (Exception e) { ret.put("fps", (int) f.getFloat("frame-rate")); } }
+          android.media.MediaFormat q = android.media.MediaFormat.createVideoFormat(mime, f.getInteger("width"), f.getInteger("height"));
+          if (prof >= 0) q.setInteger("profile", prof);
+          String dec = new android.media.MediaCodecList(android.media.MediaCodecList.REGULAR_CODECS).findDecoderForFormat(q);
+          ret.put("decoder", dec);
+          break;
+        }
+        call.resolve(ret);
+      } catch (Exception e) {
+        call.reject("não consegui ler o vídeo: " + e.getMessage());
+      } finally {
+        ex.release();
+      }
+    }).start();
+  }
+
   /** Confere quais arquivos ainda abrem (permissão guardada e arquivo no lugar). */
   @PluginMethod
   public void checkUris(PluginCall call) {

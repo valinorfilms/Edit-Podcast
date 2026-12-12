@@ -1123,8 +1123,21 @@ async function setVid(c,f,restoring){if(!f)return;if(f.ready)await f.ready();
     if(f.uri&&!tried&&window.Capacitor&&Capacitor.convertFileSrc){tried=true;vids[c].src=Capacitor.convertFileSrc(f.uri);return}
     const cod=await probeCodec(f),why={1:'leitura interrompida',2:'erro de rede/leitura do arquivo',3:'o aparelho não conseguiu decodificar',4:'formato ou codec sem suporte neste aparelho'}[code]||'erro desconhecido';
     msg(`Cam0${c}: o tablet não exibiu ${f.name}${cod?' ('+cod+')':''}: ${why} [código ${code}]. `+(/ProRes/.test(cod)?'ProRes não toca no Android: use uma cópia em H.264 ou H.265.':code===2?'O app não conseguiu ler o arquivo: veja se o SSD continua conectado e escolha o vídeo de novo.':'Se for 10 bits 4:2:2, use uma cópia em H.264 ou H.265 8 bits. A sincronização pelo áudio continua funcionando.'))};
-  vids[c].onloadeddata=()=>{if(vids[c].src)msg('Cam0'+c+': '+f.name+' carregado.')};
+  let loaded=false;vids[c].onloadeddata=()=>{loaded=true;if(vids[c].src)msg('Cam0'+c+': '+f.name+' carregado.')};
+  if(f.uri&&RENDER){const tok=f.uri;
+    RENDER.probeVideo({uri:f.uri}).then(p=>{if(!vfiles[c]||vfiles[c].uri!==tok)return;const d=vidDiag(p);$('fn'+c).textContent=f.name+' · '+d.short;
+      if(d.bad)msg(`Cam0${c}: ${f.name} é ${d.long}. ${d.fix}`);
+      else setTimeout(()=>{if(!loaded&&vfiles[c]&&vfiles[c].uri===tok)msg(`Cam0${c}: ${f.name} (${d.long}) ainda não apareceu na prévia. Toque em Limpar e escolha de novo; se continuar, me mande um print desta mensagem.`)},12000)})
+      .catch(e=>msg('Cam0'+c+': '+(e.message||e)))}
   syncVideo(true)}
+// o que é o vídeo e se o tablet consegue decodificar
+function vidDiag(p){const w=p.width,h=p.height,res=h>=2000?'4K':h>=1400?'2K':h>=1000?'1080p':h+'p';
+  const avc=/avc/.test(p.mime),hevc=/hevc/.test(p.mime),idc=p.profileIdc;
+  const cod=avc?'H.264':hevc?'H.265':p.mime.replace('video/','');
+  let sub='';if(avc&&(idc===122||idc===244))sub=' 4:2:2 10 bits';else if(avc&&idc===110)sub=' 10 bits';else if(hevc&&idc===4)sub=' 4:2:2 10 bits';else if(hevc&&idc===2)sub=' 10 bits';
+  const short=`${cod}${sub} · ${res}${p.fps?' · '+p.fps+' fps':''}`,long=`${cod}${sub} em ${w}×${h}`;
+  const bad=!p.decoder||(avc&&(idc===122||idc===244||idc===110));
+  return {short,long,bad,fix:'O tablet não tem decodificador para esse formato: ele não aparece na prévia e não entra no render. A sincronização e o corte pelo áudio funcionam normalmente. Para ver e renderizar no tablet, grave em 4:2:0 (XAVC S 8 bits ou XAVC HS 10 bits, H.265) ou ligue a gravação de proxy na câmera e use os arquivos de proxy aqui.'}}
 document.querySelectorAll('.vin').forEach(inp=>inp.onchange=()=>setVid(inp.dataset.cam,inp.files[0]));
 ['o1','o2','o3','o4'].forEach(k=>$(k).onchange=()=>syncVideo(true));
 const clrVis=()=>document.querySelectorAll('[data-clr]').forEach(b=>b.hidden=!vfiles[b.dataset.clr]&&!(vnames[b.dataset.clr]&&vnames[b.dataset.clr]!=='C0001.MP4'));

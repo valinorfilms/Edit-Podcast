@@ -90,6 +90,16 @@ public class RenderPlugin extends Plugin {
     startActivityForResult(call, i, "onPicked");
   }
 
+  /** Endereço do servidor local de mídia (127.0.0.1) desta sessão. */
+  @PluginMethod
+  public void mediaBase(PluginCall call) {
+    try {
+      JSObject r = new JSObject();
+      r.put("base", LocalMediaHttp.get(getContext()).base());
+      call.resolve(r);
+    } catch (Exception e) { call.reject(String.valueOf(e.getMessage())); }
+  }
+
   /** Diz o que é o vídeo (codec, perfil, resolução) e se o aparelho tem decodificador para ele. */
   @PluginMethod
   public void probeVideo(PluginCall call) {

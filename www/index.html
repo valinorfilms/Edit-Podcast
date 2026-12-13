@@ -412,8 +412,16 @@ async function mediaMode(base){if(MMODE)return MMODE;
     for(const m of ['0','1']){try{const q=await fetch(base+'&s='+m,{headers:{Range:'bytes=4-11'}});const b=new Uint8Array(await q.arrayBuffer());
       if(b.length>=8&&[...b.slice(0,8)].every((x,i)=>x===head[4+i])){MMODE=m;return m}}catch(e){}}}catch(e){}
   return '0'}
-class UF{constructor(o){this.name=o.name;this.uri=o.uri;this.size=o.size>=0?o.size:0;this.type=o.type||'';this.base='/_media/?u='+encodeURIComponent(o.uri);this.url=this.base+'&s='+(MMODE||'0')}
-  async ready(){const m=await mediaMode(this.base);this.url=this.base+'&s='+m;return this}
+// servidor local do app (127.0.0.1, com Range de verdade); se não houver, usa o leitor interno do WebView
+let MBASE=null,mbaseP=null;
+function mediaBase(){if(MBASE)return Promise.resolve(MBASE);
+  if(!mbaseP){const R=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.Render;
+    mbaseP=R&&R.mediaBase?R.mediaBase().then(r=>MBASE=r.base).catch(()=>null):Promise.resolve(null)}
+  return mbaseP}
+class UF{constructor(o){this.name=o.name;this.uri=o.uri;this.size=o.size>=0?o.size:0;this.type=o.type||'';this.base='/_media/?u='+encodeURIComponent(o.uri);
+    this.url=MBASE?MBASE+'/m?u='+encodeURIComponent(o.uri):this.base+'&s='+(MMODE||'0')}
+  async ready(){const b=await mediaBase();if(b){this.url=b+'/m?u='+encodeURIComponent(this.uri);return this}
+    const m=await mediaMode(this.base);this.url=this.base+'&s='+m;return this}
   slice(a=0,b){const me=this;if(b==null||(me.size&&b>me.size))b=me.size||b;
     return {arrayBuffer:async()=>{if(b!=null&&b<=a)return new ArrayBuffer(0);await me.ready();
       let r;try{r=await fetch(me.url,{headers:{Range:`bytes=${a}-${b!=null?b-1:''}`}})}catch(e){throw new Error('não consegui ler '+me.name+' ('+(e.message||e)+')')}if(!r.ok)throw new Error('não consegui ler '+me.name+' (HTTP '+r.status+(r.status===404?': o app perdeu o acesso ao arquivo; escolha de novo':'')+')');
@@ -800,7 +808,7 @@ document.querySelectorAll('.cam').forEach(b=>b.onclick=()=>setCam(+b.dataset.c))
 let actx=null,auds=[],vt=0;
 function buildAudio(){
   auds.forEach(a=>{a.el.pause();URL.revokeObjectURL(a.el.src)});
-  auds=tracks.filter(t=>t.file).map(t=>({t,el:new Audio(fileURL(t.file)),g:null}));
+  auds=tracks.filter(t=>t.file).map(t=>{const el=new Audio();if(t.file.uri)el.crossOrigin='anonymous';el.src=fileURL(t.file);return {t,el,g:null}});
 }
 const db2lin=g=>10**(g/20);
 function applyGains(){auds.forEach(a=>{const v=a.t.mute?0:db2lin(a.t.gain);if(a.g)a.g.gain.value=v;else a.el.volume=Math.min(1,v)});layers()}
@@ -1115,7 +1123,7 @@ $('wavIn').onchange=async e=>{
   finally{BG.end('analise')}
 };
 async function setVid(c,f,restoring){if(!f)return;if(f.ready)await f.ready();
-  vfiles[c]=f;if(!restoring)dirty=true;if(vids[c].src)URL.revokeObjectURL(vids[c].src);vids[c].src=fileURL(f);vnames[c]=f.name;$('fn'+c).textContent=f.name;
+  vfiles[c]=f;if(!restoring)dirty=true;if(vids[c].src)URL.revokeObjectURL(vids[c].src);if(f.uri)vids[c].crossOrigin='anonymous';else vids[c].removeAttribute('crossorigin');vids[c].src=fileURL(f);vnames[c]=f.name;$('fn'+c).textContent=f.name;
   if(f.uri){vsrc[c]=ufMeta(f);nativeUris[f.name]=nativeUris[f.name]||f.uri}else delete vsrc[c];
   let tried=false;
   vids[c].onerror=async()=>{const er=vids[c].error,code=er?er.code:0;

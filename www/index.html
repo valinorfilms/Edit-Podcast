@@ -88,6 +88,11 @@ button:disabled{opacity:.5}
 .tlh button.lb{min-height:0;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;text-align:left;font:inherit;font-size:12px;color:inherit;cursor:pointer}
 .tlh .lb.off{opacity:.45}
 .clipbar[hidden]{display:none}
+.ptabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:-4px 0 12px;position:sticky;top:-16px;background:inherit;z-index:2}
+.ptabs button{border:0;border-bottom:3px solid transparent;border-radius:0;background:none;min-height:44px;padding:0 12px;font:700 16px 'Inter Tight',Inter,sans-serif;color:var(--mut)}
+.ptabs button[aria-selected=true]{color:var(--ink,inherit);border-bottom-color:var(--tally)}
+#paneProp .clipbar .tr{grid-template-columns:44px repeat(4,minmax(0,1fr))}
+#paneProp .clipbar .tfs{grid-template-columns:70px minmax(0,1fr) 62px 12px}
 .clipbar{margin-top:8px;padding:10px;border:1px solid var(--line);border-radius:10px;display:grid;gap:8px}
 .clipbar .ct{font-size:14px;font-weight:600}.clipbar .row3{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .clipbar .row3 span{font-size:13px;color:var(--mut);margin-right:2px}
@@ -252,7 +257,8 @@ body.homeOn{overflow:hidden}
    <div class="crow"><button id="cReset">Redefinir</button><button id="cFollow" hidden>Usar o da câmera neste plano</button><button id="cToCam" hidden>Aplicar este na câmera inteira</button></div>
   </div>
   <div class="card fin" id="finCard">
-   <h2>Essenciais</h2>
+   <div class="ptabs" role="tablist" aria-label="Painel lateral"><button id="tEss" role="tab" aria-selected="true">Essenciais</button><button id="tProp" role="tab" aria-selected="false">Propriedades</button></div>
+   <div id="paneEss" role="tabpanel" aria-labelledby="tEss">
    <label>Abertura e encerramento (opcional)</label>
    <div class="pickrow"><label class="pick">Vinheta de abertura<span class="fn" id="fnIntro">nenhuma</span><input type="file" id="inIntro" accept="video/*,.mov,.MOV,.mp4,.m4v"></label><button class="clr" data-xclr="intro" hidden>Limpar</button></div>
    <label class="chk" style="display:flex;gap:8px;align-items:flex-start;margin:6px 0"><input type="checkbox" id="idFade" checked style="width:22px;height:22px;flex:none"><span>Transição de 3 s: a abertura fica por cima do começo da conversa e some aos poucos (100% → 0%); o encerramento entra por cima do fim e aparece aos poucos (0% → 100%).</span></label>
@@ -271,16 +277,10 @@ body.homeOn{overflow:hidden}
     <button class="pri" id="adjDone" style="width:100%;margin-top:6px">Pronto</button>
    </div>
    <div class="row2" style="margin-top:6px"><button id="ltHost">+ No começo da conversa</button><button id="ltHere">+ No ponto atual</button></div>
-  </div>
- </div>
-
- <div class="card tl">
-  <div class="top" style="margin:0 0 8px"><h2 style="margin:0">Linha do tempo</h2>
-   <div class="zoom"><span class="note">Zoom</span><button data-z="1">1×</button><button data-z="4">4×</button><button data-z="16">16×</button><button data-z="64">64×</button></div></div>
-  <div class="inout"><button id="markIn">[ Início = ponto atual</button><button id="markOut">Fim = ponto atual ]</button><span class="note" id="inOutTxt"></span></div>
-  <div class="layers" id="layers" aria-label="Camadas de áudio" hidden></div>
-  <div class="tlw"><div class="tlh" id="tlh"></div><div class="scroll" id="sc"><canvas id="cv"></canvas></div></div>
-  <div class="clipbar" id="clipBar" hidden>
+     </div>
+   <div id="paneProp" role="tabpanel" aria-labelledby="tProp" hidden>
+    <div class="note" id="propEmpty">Toque num trecho da linha do tempo para ver e mudar as propriedades dele: câmera, duração, zoom, rotação e posição.</div>
+  <div class="clipbar" id="clipBar" hidden style="margin-top:0;border:0;padding:0">
    <div class="ct" id="clipTxt"></div>
    <div class="row3" id="clipCams"></div>
    <div class="tr"><span class="note">Início</span><button data-nd="a,-1">−1 s</button><button data-nd="a,-0.2">−0,2 s</button><button data-nd="a,0.2">+0,2 s</button><button data-nd="a,1">+1 s</button></div>
@@ -297,6 +297,16 @@ body.homeOn{overflow:hidden}
    </div>
    <div class="row3"><button id="clipSplit">Dividir no cursor</button><button id="clipMerge">Juntar com o anterior</button><button id="clipClose">Fechar</button></div>
   </div>
+   </div>
+  </div>
+ </div>
+
+ <div class="card tl">
+  <div class="top" style="margin:0 0 8px"><h2 style="margin:0">Linha do tempo</h2>
+   <div class="zoom"><span class="note">Zoom</span><button data-z="1">1×</button><button data-z="4">4×</button><button data-z="16">16×</button><button data-z="64">64×</button></div></div>
+  <div class="inout"><button id="markIn">[ Início = ponto atual</button><button id="markOut">Fim = ponto atual ]</button><span class="note" id="inOutTxt"></span></div>
+  <div class="layers" id="layers" aria-label="Camadas de áudio" hidden></div>
+  <div class="tlw"><div class="tlh" id="tlh"></div><div class="scroll" id="sc"><canvas id="cv"></canvas></div></div>
   <div class="note" style="margin-top:6px">Cada câmera tem a sua camada, como no Premiere: o trecho colorido é a câmera que aparece, os apagados são as câmeras desabilitadas naquele corte. Toque num trecho para selecionar: dá para habilitar outra câmera, mudar o tamanho arrastando as alças nas bordas (ou com os botões) e dividir. Toque duas vezes num trecho apagado para habilitá-lo direto. Toque no nome de um áudio para silenciar.</div>
  </div>
 
@@ -934,7 +944,11 @@ function drawHead(){let h=$('head');
 let sel=null,lastTap={t:0,x:0,y:0},drag=null,noClick=false;
 function selIdx(){if(!sel)return -1;return cuts.findIndex((k,j)=>j<cuts.length-1&&k.cam&&k.t<=sel.t&&cuts[j+1].t>sel.t)}
 const tidy=()=>{cuts=cuts.filter((k,j)=>j===0||k.cam===0||k.cam!==cuts[j-1].cam)};
-function clipBar(){const i=selIdx(),b=$('clipBar');if(i<0){b.hidden=true;sel=null;return}
+function sideTab(t){const p=t==='prop';$('tEss').setAttribute('aria-selected',String(!p));$('tProp').setAttribute('aria-selected',String(p));$('paneEss').hidden=p;$('paneProp').hidden=!p}
+$('tEss').onclick=()=>sideTab('ess');$('tProp').onclick=()=>sideTab('prop');
+let lastSelKey='';
+function clipBar(){const i=selIdx(),b=$('clipBar');$('propEmpty').hidden=i>=0;if(i<0){b.hidden=true;sel=null;lastSelKey='';return}
+  const key=sel.c+':'+i;if(key!==lastSelKey){lastSelKey=key;sideTab('prop')}
   b.hidden=false;const a=cuts[i].t,e=cuts[i+1].t,on=cuts[i].cam;
   $('clipTxt').textContent=`Trecho ${fmt(a)} – ${fmt(e)} · ${(e-a).toFixed(1).replace('.',',')} s · habilitada: Cam0${on}`;
   $('clipCams').innerHTML='<span>Câmera neste trecho:</span>'+tlCams().slice().reverse().map(c=>`<button data-cc="${c}" class="${c===on?'on':''}" style="${c===on?'background:'+(c===1?'#5c6875':COL[c]):''}" aria-pressed="${c===on}">${c===on?'✓ ':''}Cam0${c}</button>`).join('');
@@ -955,7 +969,7 @@ $('clipSplit').onclick=()=>{const i=selIdx(),t=now();if(i<0)return;
   cuts.splice(i+1,0,{t,cam:alt});sel={t:(t+cuts[i+2].t)/2,c:alt};dirty=true;render();msg('Trecho dividido no cursor. A segunda parte ficou na Cam0'+alt+'; escolha a câmera que quiser.')};
 $('clipMerge').onclick=()=>{const i=selIdx();if(i<=0||!cuts[i-1].cam)return;undo.push(JSON.stringify(cuts));const c=cuts[i-1].cam;
   cuts.splice(i,1);sel.c=c;tidy();dirty=true;render();msg('Juntado com o trecho anterior (Cam0'+c+').')};
-$('clipClose').onclick=()=>{sel=null;render()};
+$('clipClose').onclick=()=>{sel=null;render();sideTab('ess')};
 // ---------- aba Color ----------
 let colSeg=-1,grScope='clip',grUndo=false;
 function setMode(m){const c=m==='color',x=m==='export';document.body.classList.toggle('cmode',c);document.body.classList.toggle('xmode',x);

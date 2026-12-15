@@ -168,11 +168,12 @@ public class RenderPlugin extends Plugin {
       WorkService.begin(ctx, "proxy", "Criando proxy", name, 0);
       try {
         if (!(out.exists() && out.length() > 0)) {
-          pm.make(ctx, Uri.parse(uri), out, (pct, fps) -> {
+          pm.make(ctx, Uri.parse(uri), out, (pct, fps, eta) -> {
             JSObject o = new JSObject();
-            o.put("id", uri); o.put("pct", pct); o.put("fps", fps);
+            o.put("id", uri); o.put("pct", pct); o.put("fps", fps); o.put("eta", eta);
             notifyListeners("proxy", o, true);
-            WorkService.update(ctx, "Criando proxy · " + pct + "%", name, pct);
+            String left = eta < 0 ? "" : eta >= 3600 ? String.format(java.util.Locale.ROOT, " · faltam %dh%02d", eta / 3600, (eta % 3600) / 60) : eta >= 60 ? " · faltam " + (eta / 60) + " min" : " · falta menos de 1 min";
+            WorkService.update(ctx, "Criando proxy · " + pct + "%" + left, name, pct);
           });
         }
         JSObject o = new JSObject();

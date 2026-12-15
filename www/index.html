@@ -1156,7 +1156,7 @@ async function useProxy(c,f,diag){
     const hit=Object.keys(nativeUris).find(n=>re.test(n));if(hit)r={uri:nativeUris[hit],name:hit,kind:'camera'}}
   if(r&&r.uri)return apply({name:r.name,uri:r.uri,kind:r.kind||'camera'});
   // 2) não achou: cria no tablet, em segundo plano
-  lab('criando proxy…');
+  lab('proxy na fila (um por vez)…');
   msg(`Cam0${c}: ${f.name} é ${diag.long}, que o tablet não decodifica, e não achei o proxy da câmera. Criando um proxy 1080p no tablet (pode levar bastante tempo; continua com a tela apagada). A sincronização e o corte já funcionam enquanto isso.`);
   proxyJobs[f.uri]={c,f,lab,apply};
   try{await RENDER.makeProxy({uri:f.uri,name:f.name})}catch(e){lab('erro no proxy');msg('Não consegui criar o proxy: '+(e.message||e))}}
@@ -1166,7 +1166,8 @@ function vidDiag(p){const w=p.width,h=p.height,res=h>=2000?'4K':h>=1400?'2K':h>=
   const cod=avc?'H.264':hevc?'H.265':p.mime.replace('video/','');
   let sub='';if(avc&&(idc===122||idc===244))sub=' 4:2:2 10 bits';else if(avc&&idc===110)sub=' 10 bits';else if(hevc&&idc===4)sub=' 4:2:2 10 bits';else if(hevc&&idc===2)sub=' 10 bits';
   const short=`${cod}${sub} · ${res}${p.fps?' · '+p.fps+' fps':''}`,long=`${cod}${sub} em ${w}×${h}`;
-  const bad=!p.decoder||(avc&&(idc===122||idc===244||idc===110));
+  // 4:2:2 e H.264 10 bits: os chips de celular/tablet não decodificam (mesmo quando dizem que têm decodificador)
+  const bad=!p.decoder||(avc&&(idc===122||idc===244||idc===110))||(hevc&&idc===4);
   return {short,long,bad,fix:'O tablet não tem decodificador para esse formato: ele não aparece na prévia e não entra no render. A sincronização e o corte pelo áudio funcionam normalmente. Para ver e renderizar no tablet, grave em 4:2:0 (XAVC S 8 bits ou XAVC HS 10 bits, H.265) ou ligue a gravação de proxy na câmera e use os arquivos de proxy aqui.'}}
 document.querySelectorAll('.vin').forEach(inp=>inp.onchange=()=>setVid(inp.dataset.cam,inp.files[0]));
 ['o1','o2','o3','o4'].forEach(k=>$(k).onchange=()=>syncVideo(true));
@@ -1474,7 +1475,9 @@ const RENDER=native&&plug('Render');
 if(RENDER&&RENDER.addListener)RENDER.addListener('proxy',d=>{const j=proxyJobs[d.id];if(!j)return;
   if(d.error){delete proxyJobs[d.id];j.lab('erro no proxy');msg(`Não consegui criar o proxy de ${j.f.name}: ${d.error}`);return}
   if(d.done){delete proxyJobs[d.id];j.apply({name:d.name,uri:d.uri,kind:'app'});return}
-  j.lab(`criando proxy ${d.pct}%`+(d.fps?` (${d.fps.toFixed(0)} quadros/s)`:''))});
+  const left=e=>e==null||e<0?'calculando o tempo…':e>=3600?`faltam ${Math.floor(e/3600)}h${String(Math.floor(e%3600/60)).padStart(2,'0')}`:e>=60?`faltam ${Math.round(e/60)} min`:'falta menos de 1 min';
+  const t=`criando proxy ${d.pct}% · ${d.pct>0?left(d.eta):'calculando o tempo…'}`+(d.fps?` (${d.fps.toFixed(0)} quadros/s)`:'');
+  j.lab(t);if(!j.shown||Date.now()-j.shown>5000){j.shown=Date.now();msg(`Cam0${j.c}: ${t}. Pode continuar editando; a prévia dessa câmera aparece quando o proxy terminar.`)}});
 // ---------- arquivos do projeto ligados ao original no aparelho (como num editor de computador) ----------
 // No app, os vídeos, áudios e vinhetas são escolhidos pelo seletor do Android com permissão guardada;
 // o app lê e toca direto do arquivo original (endereço /_media/), então o projeto abre pronto, sem escolher de novo.

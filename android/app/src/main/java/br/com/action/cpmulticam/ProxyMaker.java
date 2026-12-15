@@ -26,7 +26,7 @@ import java.nio.ByteBuffer;
  * o encoder de hardware do aparelho (MediaCodec) grava em H.264 com os mesmos tempos do original.
  */
 final class ProxyMaker {
-  interface Listener { void progress(int pct, double fps); }
+  interface Listener { void progress(int pct, double fps, long etaSec); }
 
   private volatile boolean canceled = false;
   private volatile long sessionId = -1;
@@ -109,7 +109,7 @@ final class ProxyMaker {
         muxing = drain(enc, mux, bi, muxing, false);
         if (totalFrames > 0) {
           int pct = (int) Math.min(99, n * 100 / totalFrames);
-          if (pct != lastPct) { lastPct = pct; double sec = (System.currentTimeMillis() - t0) / 1000.0; l.progress(pct, sec > 0 ? n / sec : 0); }
+          if (pct != lastPct) { lastPct = pct; double sec = (System.currentTimeMillis() - t0) / 1000.0, f = sec > 0 ? n / sec : 0; l.progress(pct, f, f > 0 ? Math.round((totalFrames - n) / f) : -1); }
         }
       }
       drain(enc, mux, bi, muxing, true);
@@ -124,7 +124,7 @@ final class ProxyMaker {
     if (ffErr[0] != null && n == 0) { tmp.delete(); throw ffErr[0]; }
     if (n == 0) { tmp.delete(); throw new Exception("nenhum quadro decodificado"); }
     if (!tmp.renameTo(out)) throw new Exception("não consegui salvar o proxy");
-    l.progress(100, 0);
+    l.progress(100, 0, 0);
     return out;
   }
 

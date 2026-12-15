@@ -1123,21 +1123,47 @@ $('wavIn').onchange=async e=>{
   finally{BG.end('analise')}
 };
 async function setVid(c,f,restoring){if(!f)return;if(f.ready)await f.ready();
-  vfiles[c]=f;if(!restoring)dirty=true;if(vids[c].src)URL.revokeObjectURL(vids[c].src);if(f.uri)vids[c].crossOrigin='anonymous';else vids[c].removeAttribute('crossorigin');vids[c].src=fileURL(f);vnames[c]=f.name;$('fn'+c).textContent=f.name;
-  if(f.uri){vsrc[c]=ufMeta(f);nativeUris[f.name]=nativeUris[f.name]||f.uri}else delete vsrc[c];
-  let tried=false;
+  const oldProxy=vsrc[c]&&vsrc[c].uri===f.uri?vsrc[c].proxy:null;
+  vfiles[c]=f;if(!restoring)dirty=true;if(vids[c].src)URL.revokeObjectURL(vids[c].src);vnames[c]=f.name;$('fn'+c).textContent=f.name;
+  if(f.uri){vsrc[c]={...ufMeta(f),...(oldProxy?{proxy:oldProxy}:{})};nativeUris[f.name]=nativeUris[f.name]||f.uri}else delete vsrc[c];
+  // no app: descobre antes o que é o vídeo; se o chip não decodifica (4:2:2 / 10 bits), usa proxy
+  let diag=null;
+  if(f.uri&&RENDER){try{diag=vidDiag(await RENDER.probeVideo({uri:f.uri}))}catch(e){}
+    if(!vfiles[c]||vfiles[c]!==f)return;
+    if(diag)$('fn'+c).textContent=f.name+' · '+diag.short}
+  if(diag&&diag.bad){vids[c].removeAttribute('src');vids[c].load();useProxy(c,f,diag);syncVideo(true);return}
+  playSrc(c,f,f);syncVideo(true)}
+// põe no monitor o arquivo que o aparelho consegue tocar (original ou proxy)
+function playSrc(c,f,src){
+  if(src.uri)vids[c].crossOrigin='anonymous';else vids[c].removeAttribute('crossorigin');vids[c].src=fileURL(src);
+  let tried=false,loaded=false;
   vids[c].onerror=async()=>{const er=vids[c].error,code=er?er.code:0;
-    // 1ª tentativa falhou pelo leitor do app: tenta o endereço padrão do Capacitor antes de desistir
-    if(f.uri&&!tried&&window.Capacitor&&Capacitor.convertFileSrc){tried=true;vids[c].src=Capacitor.convertFileSrc(f.uri);return}
-    const cod=await probeCodec(f),why={1:'leitura interrompida',2:'erro de rede/leitura do arquivo',3:'o aparelho não conseguiu decodificar',4:'formato ou codec sem suporte neste aparelho'}[code]||'erro desconhecido';
-    msg(`Cam0${c}: o tablet não exibiu ${f.name}${cod?' ('+cod+')':''}: ${why} [código ${code}]. `+(/ProRes/.test(cod)?'ProRes não toca no Android: use uma cópia em H.264 ou H.265.':code===2?'O app não conseguiu ler o arquivo: veja se o SSD continua conectado e escolha o vídeo de novo.':'Se for 10 bits 4:2:2, use uma cópia em H.264 ou H.265 8 bits. A sincronização pelo áudio continua funcionando.'))};
-  let loaded=false;vids[c].onloadeddata=()=>{loaded=true;if(vids[c].src)msg('Cam0'+c+': '+f.name+' carregado.')};
-  if(f.uri&&RENDER){const tok=f.uri;
-    RENDER.probeVideo({uri:f.uri}).then(p=>{if(!vfiles[c]||vfiles[c].uri!==tok)return;const d=vidDiag(p);$('fn'+c).textContent=f.name+' · '+d.short;
-      if(d.bad)msg(`Cam0${c}: ${f.name} é ${d.long}. ${d.fix}`);
-      else setTimeout(()=>{if(!loaded&&vfiles[c]&&vfiles[c].uri===tok)msg(`Cam0${c}: ${f.name} (${d.long}) ainda não apareceu na prévia. Toque em Limpar e escolha de novo; se continuar, me mande um print desta mensagem.`)},12000)})
-      .catch(e=>msg('Cam0'+c+': '+(e.message||e)))}
-  syncVideo(true)}
+    if(src.uri&&!tried&&window.Capacitor&&Capacitor.convertFileSrc){tried=true;vids[c].src=Capacitor.convertFileSrc(src.uri);return}
+    const why={1:'leitura interrompida',2:'erro de leitura do arquivo',3:'o aparelho não conseguiu decodificar',4:'formato ou codec sem suporte neste aparelho'}[code]||'erro desconhecido';
+    msg(`Cam0${c}: o tablet não exibiu ${src.name}: ${why} [código ${code}].`+(code===2?' Veja se o SSD continua conectado e escolha o vídeo de novo.':''))};
+  vids[c].onloadeddata=()=>{loaded=true};
+  setTimeout(()=>{if(!loaded&&vfiles[c]===f)msg(`Cam0${c}: ${src.name} ainda não apareceu na prévia. Toque em Limpar e escolha de novo; se continuar, me mande um print desta mensagem.`)},15000)}
+// ---------- proxy: da câmera (Sony M4ROOT/SUB) ou criado no tablet ----------
+const proxyJobs={};
+async function useProxy(c,f,diag){
+  const lab=t=>{if(vfiles[c]===f)$('fn'+c).textContent=f.name+' · '+diag.short+' · '+t};
+  const apply=p=>{if(vfiles[c]!==f)return;vsrc[c]={...(vsrc[c]||ufMeta(f)),proxy:p};dirty=true;
+    lab(p.kind==='camera'?'proxy da câmera':'proxy do app');playSrc(c,f,new UF({name:p.name,uri:p.uri,size:0}));
+    msg(`Cam0${c}: ${f.name} é ${diag.long}, que o tablet não decodifica. A prévia e o render usam o proxy 1080p (${p.name}); o XML para o Premiere continua apontando para o original.`)};
+  // 1) proxy já conhecido / gravado pela câmera / criado antes
+  let r=null;try{r=await RENDER.findProxy({uri:f.uri,name:f.name})}catch(e){}
+  if(!r||!r.uri){const base=f.name.replace(/\.[^.]+$/,''),re=new RegExp('^'+base.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'S0\\d\\.MP4$','i');
+    const hit=Object.keys(nativeUris).find(n=>re.test(n));if(hit)r={uri:nativeUris[hit],name:hit,kind:'camera'}}
+  if(r&&r.uri)return apply({name:r.name,uri:r.uri,kind:r.kind||'camera'});
+  // 2) não achou: cria no tablet, em segundo plano
+  lab('criando proxy…');
+  msg(`Cam0${c}: ${f.name} é ${diag.long}, que o tablet não decodifica, e não achei o proxy da câmera. Criando um proxy 1080p no tablet (pode levar bastante tempo; continua com a tela apagada). A sincronização e o corte já funcionam enquanto isso.`);
+  proxyJobs[f.uri]={c,f,lab,apply};
+  try{await RENDER.makeProxy({uri:f.uri,name:f.name})}catch(e){lab('erro no proxy');msg('Não consegui criar o proxy: '+(e.message||e))}}
+if(RENDER&&RENDER.addListener)RENDER.addListener('proxy',d=>{const j=proxyJobs[d.id];if(!j)return;
+  if(d.error){delete proxyJobs[d.id];j.lab('erro no proxy');msg(`Não consegui criar o proxy de ${j.f.name}: ${d.error}`);return}
+  if(d.done){delete proxyJobs[d.id];j.apply({name:d.name,uri:d.uri,kind:'app'});return}
+  j.lab(`criando proxy ${d.pct}%`+(d.fps?` (${d.fps.toFixed(0)} quadros/s)`:''))});
 // o que é o vídeo e se o tablet consegue decodificar
 function vidDiag(p){const w=p.width,h=p.height,res=h>=2000?'4K':h>=1400?'2K':h>=1000?'1080p':h+'p';
   const avc=/avc/.test(p.mime),hevc=/hevc/.test(p.mime),idc=p.profileIdc;
@@ -1452,7 +1478,7 @@ const RENDER=native&&plug('Render');
 // ---------- arquivos do projeto ligados ao original no aparelho (como num editor de computador) ----------
 // No app, os vídeos, áudios e vinhetas são escolhidos pelo seletor do Android com permissão guardada;
 // o app lê e toca direto do arquivo original (endereço /_media/), então o projeto abre pronto, sem escolher de novo.
-function camUri(c){return (vfiles[c]&&vfiles[c].uri)||(vsrc[c]&&vsrc[c].uri)||nativeUris[vnames[c]]||''}
+function camUri(c){return (vsrc[c]&&vsrc[c].proxy&&vsrc[c].proxy.uri)||(vfiles[c]&&vfiles[c].uri)||(vsrc[c]&&vsrc[c].uri)||nativeUris[vnames[c]]||''}
 function trackUri(t){return (t.file&&t.file.uri)||t.uri||nativeUris[t.src||t.name]||''}
 function idUri(k){return idn[k]?(idn[k].uri||nativeUris[idn[k].name]||''):''}
 function missingFiles(audioOnly){const m=[];
@@ -1475,12 +1501,12 @@ if(RENDER){
 // abre de novo os arquivos de um projeto salvo
 async function relinkAll(s){
   if(!RENDER)return;vsrc={...(s.vsrc||{})};
-  const want=new Set();CAMS.forEach(c=>{const u=camUri(c);if(u&&vnames[c]!=='C0001.MP4'||vsrc[c])want.add(u)});
+  const want=new Set();CAMS.forEach(c=>{const u=(vsrc[c]&&vsrc[c].uri)||camUri(c);if(u&&vnames[c]!=='C0001.MP4'||vsrc[c])want.add(u)});
   tracks.forEach(t=>{const u=trackUri(t);if(u)want.add(u)});['intro','outro'].forEach(k=>{const u=idUri(k);if(u)want.add(u)});
   want.delete('');if(!want.size)return;
   let ok={};try{const r=await RENDER.checkUris({uris:[...want]});(r.files||[]).forEach(f=>ok[f.uri]=f)}catch(e){return}
   const good=u=>u&&ok[u]&&ok[u].ok,miss=[];
-  CAMS.forEach(c=>{const u=camUri(c);if(!u||(vnames[c]==='C0001.MP4'&&!vsrc[c]))return;
+  CAMS.forEach(c=>{const u=(vsrc[c]&&vsrc[c].uri)||camUri(c);if(!u||(vnames[c]==='C0001.MP4'&&!vsrc[c]))return;
     if(good(u))setVid(c,new UF({name:vnames[c],uri:u,size:ok[u].size}),true);else miss.push(vnames[c])});
   for(const t of tracks){if(t.file)continue;const u=trackUri(t);
     if(good(u)){t.uri=u;try{await reattach(new UF({name:t.src||t.name,uri:u,size:ok[u].size}))}catch(e){miss.push(t.src||t.name)}}else miss.push(t.src||t.name)}
@@ -1520,7 +1546,7 @@ function outInfo(){const r=$('rRes').value,q=$('rQ').value,R=RES[r],b=QB[q];
   document.querySelectorAll('[data-rr]').forEach(x=>{x.classList.toggle('sel',x.dataset.rr===r);x.setAttribute('aria-pressed',String(x.dataset.rr===r))});
   document.querySelectorAll('[data-rq]').forEach(x=>{x.classList.toggle('sel',x.dataset.rq===q);x.setAttribute('aria-pressed',String(x.dataset.rq===q))});
   const {t0,t1}=edge(),secs=Math.max(0,t1-t0)+(idn.intro?idn.intro.dur:0)+(idn.outro?idn.outro.dur:0),mb=(b+320e3)/8/1e6;
-  $('rOut').textContent=`Saída: ${R[0]} × ${R[1]} · ${b/1e6} Mbps · H.264 · cerca de ${Math.round(mb*60)} MB por minuto`+(secs>0?` (episódio inteiro: ~${(mb*secs/1000).toFixed(1).replace('.',',')} GB)`:'')+'.'+(r==='2160'&&b<30e6?' Para 4K, Alta ou Super dá um resultado melhor.':'')}
+  $('rOut').textContent=`Saída: ${R[0]} × ${R[1]} · ${b/1e6} Mbps · H.264 · cerca de ${Math.round(mb*60)} MB por minuto`+(secs>0?` (episódio inteiro: ~${(mb*secs/1000).toFixed(1).replace('.',',')} GB)`:'')+'.'+(r==='2160'&&b<30e6?' Para 4K, Alta ou Super dá um resultado melhor.':'')+(r!=='1080'&&CAMS.some(c=>vsrc[c]&&vsrc[c].proxy)?' Atenção: há câmera usando proxy 1080p; em 2K/4K a imagem dela é ampliada.':'')}
 document.querySelectorAll('[data-rr]').forEach(x=>x.onclick=()=>{$('rRes').value=x.dataset.rr;dirty=true;outInfo()});
 document.querySelectorAll('[data-rq]').forEach(x=>x.onclick=()=>{$('rQ').value=x.dataset.rq;dirty=true;outInfo()});
 outInfo();

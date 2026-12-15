@@ -90,6 +90,112 @@ public class RenderPlugin extends Plugin {
     startActivityForResult(call, i, "onPicked");
   }
 
+  // ---------- proxies (vídeo que o chip não decodifica, ex.: 4:2:2 10 bits) ----------
+  private final java.util.concurrent.ExecutorService proxyQ = java.util.concurrent.Executors.newSingleThreadExecutor();
+  private final java.util.Map<String, ProxyMaker> proxyRun = new java.util.concurrent.ConcurrentHashMap<>();
+
+  private File proxyFile(String uri, String name) {
+    File dir = getContext().getExternalFilesDir("proxies");
+    if (dir == null) dir = new File(getContext().getFilesDir(), "proxies");
+    dir.mkdirs();
+    String base = (name == null ? "video" : name).replaceAll("\\.[^.]+$", "").replaceAll("[^A-Za-z0-9_-]", "_");
+    return new File(dir, base + "_" + Integer.toHexString(uri.hashCode()) + "_proxy.mp4");
+  }
+
+  private boolean opens(Uri u) {
+    try (android.os.ParcelFileDescriptor p = getContext().getContentResolver().openFileDescriptor(u, "r")) { return p != null; }
+    catch (Exception e) { return false; }
+  }
+
+  /** Procura o proxy gravado pela câmera Sony (M4ROOT/SUB/C0093S03.MP4) ou um proxy já criado pelo app. */
+  @PluginMethod
+  public void findProxy(PluginCall call) {
+    String uri = call.getString("uri", ""), name = call.getString("name", "");
+    JSObject ret = new JSObject();
+    File made = proxyFile(uri, name);
+    if (made.exists() && made.length() > 0) {
+      ret.put("uri", Uri.fromFile(made).toString()); ret.put("name", made.getName()); ret.put("kind", "app");
+      call.resolve(ret); return;
+    }
+    try {
+      Uri u = Uri.parse(uri);
+      String doc = DocumentsContract.getDocumentId(u);
+      String base = name.replaceAll("\\.[^.]+$", "");
+      int k = doc.lastIndexOf('/');
+      String dir = k >= 0 ? doc.substring(0, k) : "";
+      java.util.List<String> cands = new ArrayList<>();
+      for (String sub : new String[] {"SUB", "Sub", "sub", "PROXY", "Proxy"}) {
+        String parent = dir.replaceAll("/CLIP$", "/" + sub);
+        for (int i = 1; i <= 4; i++) {
+          cands.add(parent + "/" + base + "S0" + i + ".MP4");
+          cands.add(dir + "/" + sub + "/" + base + "S0" + i + ".MP4");
+        }
+      }
+      cands.add(dir + "/" + base + "S03.MP4");
+      java.util.List<Uri> trees = new ArrayList<>();
+      try { if (DocumentsContract.isTreeUri(u)) trees.add(u); } catch (Exception ignored) {}
+      for (android.content.UriPermission p : getContext().getContentResolver().getPersistedUriPermissions())
+        try { if (DocumentsContract.isTreeUri(p.getUri()) && p.getUri().getAuthority().equals(u.getAuthority())) trees.add(p.getUri()); } catch (Exception ignored) {}
+      for (String c : cands) {
+        java.util.List<Uri> tries = new ArrayList<>();
+        for (Uri t : trees) {
+          String td = DocumentsContract.getTreeDocumentId(t);
+          if (c.startsWith(td)) tries.add(DocumentsContract.buildDocumentUriUsingTree(t, c));
+        }
+        tries.add(DocumentsContract.buildDocumentUri(u.getAuthority(), c));
+        for (Uri t : tries) if (opens(t)) {
+          ret.put("uri", t.toString()); ret.put("name", c.substring(c.lastIndexOf('/') + 1)); ret.put("kind", "camera");
+          call.resolve(ret); return;
+        }
+      }
+    } catch (Exception ignored) {}
+    call.resolve(ret);
+  }
+
+  /** Cria um proxy 1080p H.264 4:2:0 no aparelho (em segundo plano, um por vez). */
+  @PluginMethod
+  public void makeProxy(PluginCall call) {
+    final String uri = call.getString("uri", ""), name = call.getString("name", "");
+    final File out = proxyFile(uri, name);
+    JSObject ack = new JSObject();
+    ack.put("id", uri);
+    call.resolve(ack);
+    if (proxyRun.containsKey(uri)) return;
+    final ProxyMaker pm = new ProxyMaker();
+    proxyRun.put(uri, pm);
+    proxyQ.execute(() -> {
+      Context ctx = getContext();
+      WorkService.begin(ctx, "proxy", "Criando proxy", name, 0);
+      try {
+        if (!(out.exists() && out.length() > 0)) {
+          pm.make(ctx, Uri.parse(uri), out, (pct, fps) -> {
+            JSObject o = new JSObject();
+            o.put("id", uri); o.put("pct", pct); o.put("fps", fps);
+            notifyListeners("proxy", o, true);
+            WorkService.update(ctx, "Criando proxy · " + pct + "%", name, pct);
+          });
+        }
+        JSObject o = new JSObject();
+        o.put("id", uri); o.put("uri", Uri.fromFile(out).toString()); o.put("name", out.getName()); o.put("done", true);
+        notifyListeners("proxy", o, true);
+      } catch (Exception e) {
+        JSObject o = new JSObject();
+        o.put("id", uri); o.put("error", String.valueOf(e.getMessage()));
+        notifyListeners("proxy", o, true);
+      } finally {
+        proxyRun.remove(uri);
+        WorkService.end(ctx, "proxy");
+      }
+    });
+  }
+
+  @PluginMethod
+  public void cancelProxy(PluginCall call) {
+    ProxyMaker pm = proxyRun.get(call.getString("uri", ""));
+    if (pm != null) pm.cancel();
+    call.resolve();
+  }
+
   /** Endereço do servidor local de mídia (127.0.0.1) desta sessão. */
   @PluginMethod
   public void mediaBase(PluginCall call) {

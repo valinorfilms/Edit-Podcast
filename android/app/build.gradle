@@ -53,6 +53,8 @@ dependencies {
     implementation "androidx.media3:media3-transformer:1.10.1"
     implementation "androidx.media3:media3-effect:1.10.1"
     implementation "androidx.media3:media3-common:1.10.1"
+    // decodificação por software para criar proxy de vídeo 4:2:2 10 bits (LGPL)
+    implementation "dev.ffmpegkit-maintained:ffmpeg-kit-min:8.1.7"
     testImplementation "junit:junit:$junitVersion"
     androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
     androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"

@@ -1160,10 +1160,6 @@ async function useProxy(c,f,diag){
   msg(`Cam0${c}: ${f.name} é ${diag.long}, que o tablet não decodifica, e não achei o proxy da câmera. Criando um proxy 1080p no tablet (pode levar bastante tempo; continua com a tela apagada). A sincronização e o corte já funcionam enquanto isso.`);
   proxyJobs[f.uri]={c,f,lab,apply};
   try{await RENDER.makeProxy({uri:f.uri,name:f.name})}catch(e){lab('erro no proxy');msg('Não consegui criar o proxy: '+(e.message||e))}}
-if(RENDER&&RENDER.addListener)RENDER.addListener('proxy',d=>{const j=proxyJobs[d.id];if(!j)return;
-  if(d.error){delete proxyJobs[d.id];j.lab('erro no proxy');msg(`Não consegui criar o proxy de ${j.f.name}: ${d.error}`);return}
-  if(d.done){delete proxyJobs[d.id];j.apply({name:d.name,uri:d.uri,kind:'app'});return}
-  j.lab(`criando proxy ${d.pct}%`+(d.fps?` (${d.fps.toFixed(0)} quadros/s)`:''))});
 // o que é o vídeo e se o tablet consegue decodificar
 function vidDiag(p){const w=p.width,h=p.height,res=h>=2000?'4K':h>=1400?'2K':h>=1000?'1080p':h+'p';
   const avc=/avc/.test(p.mime),hevc=/hevc/.test(p.mime),idc=p.profileIdc;
@@ -1475,6 +1471,10 @@ $('ltHere').onclick=()=>{lts.push({name:'',role:'',side:'L',t:now()});lts.sort((
 
 // arquivos originais: o render nativo precisa do endereço deles no aparelho
 const RENDER=native&&plug('Render');
+if(RENDER&&RENDER.addListener)RENDER.addListener('proxy',d=>{const j=proxyJobs[d.id];if(!j)return;
+  if(d.error){delete proxyJobs[d.id];j.lab('erro no proxy');msg(`Não consegui criar o proxy de ${j.f.name}: ${d.error}`);return}
+  if(d.done){delete proxyJobs[d.id];j.apply({name:d.name,uri:d.uri,kind:'app'});return}
+  j.lab(`criando proxy ${d.pct}%`+(d.fps?` (${d.fps.toFixed(0)} quadros/s)`:''))});
 // ---------- arquivos do projeto ligados ao original no aparelho (como num editor de computador) ----------
 // No app, os vídeos, áudios e vinhetas são escolhidos pelo seletor do Android com permissão guardada;
 // o app lê e toca direto do arquivo original (endereço /_media/), então o projeto abre pronto, sem escolher de novo.

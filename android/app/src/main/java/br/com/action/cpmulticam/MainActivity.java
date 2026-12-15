@@ -14,6 +14,15 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(RenderPlugin.class);
         registerPlugin(BackgroundPlugin.class);
         super.onCreate(savedInstanceState);
+        // se o app fechar por erro, guarda o motivo para mostrar na próxima abertura
+        final Thread.UncaughtExceptionHandler prev = Thread.getDefaultUncaughtExceptionHandler();
+        Thread.setDefaultUncaughtExceptionHandler((t, e) -> {
+            try (java.io.PrintWriter w = new java.io.PrintWriter(new java.io.File(getFilesDir(), "last_crash.txt"), "UTF-8")) {
+                w.println("[" + t.getName() + "] " + e);
+                e.printStackTrace(w);
+            } catch (Throwable ignored) {}
+            if (prev != null) prev.uncaughtException(t, e);
+        });
         // arquivos do projeto (vídeos, áudios, vinhetas) servidos direto do original, com Range
         bridge.setWebViewClient(new BridgeWebViewClient(bridge) {
             @Override

@@ -38,6 +38,11 @@
             android:name=".WorkService"
             android:exported="false"
             android:foregroundServiceType="mediaProcessing|dataSync" />
+        <service
+            android:name=".ProxyService"
+            android:exported="false"
+            android:process=":proxy"
+            android:foregroundServiceType="mediaProcessing|dataSync" />
     </application>
 
     <!-- Permissions -->

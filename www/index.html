@@ -1486,6 +1486,7 @@ $('ltHere').onclick=()=>{lts.push({name:'',role:'',side:'L',t:now()});lts.sort((
 
 // arquivos originais: o render nativo precisa do endereço deles no aparelho
 const RENDER=native&&plug('Render');
+if(RENDER&&RENDER.lastCrash)setTimeout(()=>RENDER.lastCrash().then(r=>{if(r&&r.text){const L=r.text.split('\n').filter(x=>x.trim()).slice(0,6).join(' | ');msg('O app fechou na última vez por um erro. Mande um print desta mensagem: '+L)}}).catch(()=>{}),1500);
 if(RENDER&&RENDER.addListener)RENDER.addListener('proxy',d=>{const j=proxyJobs[d.id];if(!j)return;
   if(d.error){delete proxyJobs[d.id];j.lab('erro no proxy');msg(`Não consegui criar o proxy de ${j.f.name}: ${d.error}`);return}
   if(d.done){delete proxyJobs[d.id];j.apply({name:d.name,uri:d.uri,kind:'app'});return}

@@ -91,8 +91,6 @@ public class RenderPlugin extends Plugin {
   }
 
   // ---------- proxies (vídeo que o chip não decodifica, ex.: 4:2:2 10 bits) ----------
-  private final java.util.concurrent.ExecutorService proxyQ = java.util.concurrent.Executors.newSingleThreadExecutor();
-  private final java.util.Map<String, ProxyMaker> proxyRun = new java.util.concurrent.ConcurrentHashMap<>();
 
   private File proxyFile(String uri, String name) {
     File dir = getContext().getExternalFilesDir("proxies");
@@ -152,49 +150,88 @@ public class RenderPlugin extends Plugin {
     call.resolve(ret);
   }
 
-  /** Cria um proxy 1080p H.264 4:2:0 no aparelho (em segundo plano, um por vez). */
+  /** Cria um proxy 1080p H.264 4:2:0 no aparelho, num processo separado (um por vez). */
+  private android.content.BroadcastReceiver proxyRx;
+  private final java.util.Map<String, Long> proxyBeat = new java.util.concurrent.ConcurrentHashMap<>();
+  private Runnable proxyWatch;
+
+  private void ensureProxyRx() {
+    if (proxyRx != null) return;
+    proxyRx = new android.content.BroadcastReceiver() {
+      @Override public void onReceive(Context c, Intent i) {
+        String id = i.getStringExtra("id");
+        if (id == null) return;
+        JSObject o = new JSObject();
+        o.put("id", id);
+        if (i.hasExtra("error")) { o.put("error", i.getStringExtra("error")); proxyBeat.remove(id); }
+        else if (i.getBooleanExtra("done", false)) { o.put("done", true); o.put("uri", i.getStringExtra("uri")); o.put("name", i.getStringExtra("name")); proxyBeat.remove(id); }
+        else { o.put("pct", i.getIntExtra("pct", 0)); o.put("fps", i.getDoubleExtra("fps", 0)); o.put("eta", i.getLongExtra("eta", -1)); proxyBeat.put(id, System.currentTimeMillis()); }
+        notifyListeners("proxy", o, true);
+      }
+    };
+    android.content.IntentFilter f = new android.content.IntentFilter(ProxyService.ACTION);
+    if (android.os.Build.VERSION.SDK_INT >= 33) getContext().registerReceiver(proxyRx, f, Context.RECEIVER_NOT_EXPORTED);
+    else getContext().registerReceiver(proxyRx, f);
+    // vigia: se o processo do proxy cair (falta de memória, erro nativo), avisa o app
+    proxyWatch = new Runnable() {
+      @Override public void run() {
+        long now = System.currentTimeMillis();
+        boolean alive = false;
+        android.app.ActivityManager am = (android.app.ActivityManager) getContext().getSystemService(Context.ACTIVITY_SERVICE);
+        if (am != null && am.getRunningAppProcesses() != null)
+          for (android.app.ActivityManager.RunningAppProcessInfo p : am.getRunningAppProcesses())
+            if (p.processName != null && p.processName.endsWith(":proxy")) alive = true;
+        for (java.util.Map.Entry<String, Long> e : proxyBeat.entrySet()) {
+          if (!alive && now - e.getValue() > 15000) {
+            proxyBeat.remove(e.getKey());
+            JSObject o = new JSObject();
+            o.put("id", e.getKey());
+            o.put("error", "o conversor fechou sozinho (provável falta de memória do tablet com esse vídeo)");
+            notifyListeners("proxy", o, true);
+          }
+        }
+        main.postDelayed(this, 10000);
+      }
+    };
+    main.postDelayed(proxyWatch, 10000);
+  }
+
   @PluginMethod
   public void makeProxy(PluginCall call) {
     final String uri = call.getString("uri", ""), name = call.getString("name", "");
     final File out = proxyFile(uri, name);
-    JSObject ack = new JSObject();
-    ack.put("id", uri);
-    call.resolve(ack);
-    if (proxyRun.containsKey(uri)) return;
-    final ProxyMaker pm = new ProxyMaker();
-    proxyRun.put(uri, pm);
-    proxyQ.execute(() -> {
-      Context ctx = getContext();
-      WorkService.begin(ctx, "proxy", "Criando proxy", name, 0);
-      try {
-        if (!(out.exists() && out.length() > 0)) {
-          pm.make(ctx, Uri.parse(uri), out, (pct, fps, eta) -> {
-            JSObject o = new JSObject();
-            o.put("id", uri); o.put("pct", pct); o.put("fps", fps); o.put("eta", eta);
-            notifyListeners("proxy", o, true);
-            String left = eta < 0 ? "" : eta >= 3600 ? String.format(java.util.Locale.ROOT, " · faltam %dh%02d", eta / 3600, (eta % 3600) / 60) : eta >= 60 ? " · faltam " + (eta / 60) + " min" : " · falta menos de 1 min";
-            WorkService.update(ctx, "Criando proxy · " + pct + "%" + left, name, pct);
-          });
-        }
-        JSObject o = new JSObject();
-        o.put("id", uri); o.put("uri", Uri.fromFile(out).toString()); o.put("name", out.getName()); o.put("done", true);
-        notifyListeners("proxy", o, true);
-      } catch (Exception e) {
-        JSObject o = new JSObject();
-        o.put("id", uri); o.put("error", String.valueOf(e.getMessage()));
-        notifyListeners("proxy", o, true);
-      } finally {
-        proxyRun.remove(uri);
-        WorkService.end(ctx, "proxy");
-      }
-    });
+    try {
+      ensureProxyRx();
+      proxyBeat.put(uri, System.currentTimeMillis());
+      Intent i = new Intent(getContext(), ProxyService.class).putExtra("uri", uri).putExtra("name", name).putExtra("out", out.getAbsolutePath());
+      androidx.core.content.ContextCompat.startForegroundService(getContext(), i);
+      JSObject ack = new JSObject();
+      ack.put("id", uri);
+      call.resolve(ack);
+    } catch (Throwable e) {
+      call.reject(e.getClass().getSimpleName() + ": " + e.getMessage());
+    }
   }
 
   @PluginMethod
   public void cancelProxy(PluginCall call) {
-    ProxyMaker pm = proxyRun.get(call.getString("uri", ""));
-    if (pm != null) pm.cancel();
+    try {
+      Intent i = new Intent(getContext(), ProxyService.class).setAction("cancel").putExtra("uri", call.getString("uri", ""));
+      androidx.core.content.ContextCompat.startForegroundService(getContext(), i);
+    } catch (Throwable ignored) {}
     call.resolve();
+  }
+
+  /** Erro que fechou o app na última vez (se houver), para mostrar ao usuário. */
+  @PluginMethod
+  public void lastCrash(PluginCall call) {
+    JSObject r = new JSObject();
+    File f = new File(getContext().getFilesDir(), "last_crash.txt");
+    if (f.exists()) {
+      try { r.put("text", new String(java.nio.file.Files.readAllBytes(f.toPath()), "UTF-8")); } catch (Exception ignored) {}
+      f.delete();
+    }
+    call.resolve(r);
   }
 
   /** Endereço do servidor local de mídia (127.0.0.1) desta sessão. */

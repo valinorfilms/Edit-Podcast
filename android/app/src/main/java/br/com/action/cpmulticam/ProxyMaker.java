@@ -69,7 +69,7 @@ final class ProxyMaker {
     boolean muxing = false;
 
     String pipe = FFmpegKitConfig.registerNewFFmpegPipe(ctx);
-    String[] args = {"-y", "-hide_banner", "-loglevel", "error", "-threads", "0", "-i", in, "-map", "0:v:0", "-an", "-sn", "-dn",
+    String[] args = {"-y", "-hide_banner", "-loglevel", "error", "-threads", "4", "-i", in, "-map", "0:v:0", "-an", "-sn", "-dn",
         "-vf", "scale=" + W + ":" + H + ":flags=bilinear,format=yuv420p", "-vsync", "passthrough", "-f", "rawvideo", "-pix_fmt", "yuv420p", pipe};
     final Exception[] ffErr = {null};
     FFmpegSession ses = FFmpegKit.executeWithArgumentsAsync(args, s -> {

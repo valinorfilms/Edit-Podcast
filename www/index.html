@@ -88,6 +88,11 @@ button:disabled{opacity:.5}
 .tlh button.lb{min-height:0;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;text-align:left;font:inherit;font-size:12px;color:inherit;cursor:pointer}
 .tlh .lb.off{opacity:.45}
 .clipbar[hidden]{display:none}
+.pxl{display:grid;gap:10px;margin:10px 0;padding:10px;border:1px solid var(--line);border-radius:10px}.pxl[hidden]{display:none}
+.pxl h3{margin:0;font-size:14px}.pxl .it{display:grid;gap:4px;font-size:13px}
+.pxl .nm{display:flex;justify-content:space-between;gap:8px}.pxl .nm b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pxl .bar{height:8px;border-radius:8px;background:var(--line);overflow:hidden}.pxl .bar i{display:block;height:100%;background:var(--tally);transition:width .4s}
+.pxl .it.ok .bar i{background:#2e9e5b}.pxl .it.err .bar i{background:#888}.pxl small{color:var(--mut)}
 .ptabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:-4px 0 12px;position:sticky;top:-16px;background:inherit;z-index:2}
 .ptabs button{border:0;border-bottom:3px solid transparent;border-radius:0;background:none;min-height:44px;padding:0 12px;font:700 16px 'Inter Tight',Inter,sans-serif;color:var(--mut)}
 .ptabs button[aria-selected=true]{color:var(--ink,inherit);border-bottom-color:var(--tally)}
@@ -324,6 +329,7 @@ body.homeOn{overflow:hidden}
    <div class="pickrow"><label class="pick">Cam02 · host<span class="fn" id="fn2">nenhum vídeo</span><input type="file" data-cam="2" class="vin"></label><button class="clr" data-clr="2" aria-label="Limpar Cam02" hidden>Limpar</button></div>
    <div class="pickrow"><label class="pick">Cam03 · convidado<span class="fn" id="fn3">nenhum vídeo</span><input type="file" data-cam="3" class="vin"></label><button class="clr" data-clr="3" aria-label="Limpar Cam03" hidden>Limpar</button></div>
    <div class="pickrow"><label class="pick">Cam04 · extra (opcional)<span class="fn" id="fn4">nenhum vídeo</span><input type="file" data-cam="4" class="vin"></label><button class="clr" data-clr="4" aria-label="Limpar Cam04" hidden>Limpar</button></div>
+   <div id="proxyList" class="pxl" hidden aria-live="polite"></div>
    <button class="pri" id="sync" style="width:100%;margin-top:6px">Sincronizar automaticamente</button>
    <div id="syncRes" class="note" style="margin-top:6px">Carregue os áudios e os vídeos. O app compara as formas de onda e acerta os atrasos sozinho.</div>
    <label>Atraso de cada câmera em relação aos áudios (s)</label>
@@ -1172,7 +1178,7 @@ async function useProxy(c,f,diag){
   // 2) não achou: cria no tablet, em segundo plano
   lab('proxy na fila (um por vez)…');
   msg(`Cam0${c}: ${f.name} é ${diag.long}, que o tablet não decodifica, e não achei o proxy da câmera. Criando um proxy 1080p no tablet (pode levar bastante tempo; continua com a tela apagada). A sincronização e o corte já funcionam enquanto isso.`);
-  proxyJobs[f.uri]={c,f,lab,apply};
+  proxyJobs[f.uri]={c,f,lab,apply,st:'fila',pct:0,eta:-1,fps:0,t:Date.now()};proxyUI();
   try{await RENDER.makeProxy({uri:f.uri,name:f.name})}catch(e){lab('erro no proxy');msg('Não consegui criar o proxy: '+(e.message||e))}}
 // o que é o vídeo e se o tablet consegue decodificar
 function vidDiag(p){const w=p.width,h=p.height,res=h>=2000?'4K':h>=1400?'2K':h>=1000?'1080p':h+'p';
@@ -1488,11 +1494,21 @@ $('ltHere').onclick=()=>{lts.push({name:'',role:'',side:'L',t:now()});lts.sort((
 const RENDER=native&&plug('Render');
 if(RENDER&&RENDER.lastCrash)setTimeout(()=>RENDER.lastCrash().then(r=>{if(r&&r.text){const L=r.text.split('\n').filter(x=>x.trim()).slice(0,6).join(' | ');msg('O app fechou na última vez por um erro. Mande um print desta mensagem: '+L)}}).catch(()=>{}),1500);
 if(RENDER&&RENDER.addListener)RENDER.addListener('proxy',d=>{const j=proxyJobs[d.id];if(!j)return;
-  if(d.error){delete proxyJobs[d.id];j.lab('erro no proxy');msg(`Não consegui criar o proxy de ${j.f.name}: ${d.error}`);return}
-  if(d.done){delete proxyJobs[d.id];j.apply({name:d.name,uri:d.uri,kind:'app'});return}
+  if(d.error){j.st='erro';j.err=d.error;proxyUI();j.lab('erro no proxy');msg(`Não consegui criar o proxy de ${j.f.name}: ${d.error}`);return}
+  if(d.done){j.st='pronto';j.pct=100;proxyUI();j.apply({name:d.name,uri:d.uri,kind:'app'});setTimeout(()=>{if(proxyJobs[d.id]===j){delete proxyJobs[d.id];proxyUI()}},60000);return}
+  j.st='criando';j.pct=d.pct||0;j.eta=d.eta;j.fps=d.fps||0;proxyUI();
   const left=e=>e==null||e<0?'calculando o tempo…':e>=3600?`faltam ${Math.floor(e/3600)}h${String(Math.floor(e%3600/60)).padStart(2,'0')}`:e>=60?`faltam ${Math.round(e/60)} min`:'falta menos de 1 min';
   const t=`criando proxy ${d.pct}% · ${d.pct>0?left(d.eta):'calculando o tempo…'}`+(d.fps?` (${d.fps.toFixed(0)} quadros/s)`:'');
-  j.lab(t);if(!j.shown||Date.now()-j.shown>5000){j.shown=Date.now();msg(`Cam0${j.c}: ${t}. Pode continuar editando; a prévia dessa câmera aparece quando o proxy terminar.`)}});
+  j.lab(t)});
+// lista dos proxies: quanto já foi feito e quanto falta de cada vídeo
+function proxyUI(){const box=$('proxyList');if(!box)return;const js=Object.values(proxyJobs);box.hidden=!js.length;if(!js.length)return;
+  const tm=e=>e==null||e<0?'':e>=3600?` · ~${Math.floor(e/3600)}h${String(Math.floor(e%3600/60)).padStart(2,'0')}`:e>=60?` · ~${Math.round(e/60)} min`:' · menos de 1 min';
+  const busy=js.filter(j=>j.st==='fila'||j.st==='criando');
+  box.innerHTML=`<h3>Criando proxies (${busy.length?busy.length+' em andamento ou na fila':'concluído'})</h3>`+js.map(j=>{
+    const p=Math.max(0,Math.min(100,Math.round(j.pct)));
+    const txt=j.st==='pronto'?'pronto ✓ · 100% feito':j.st==='erro'?'erro: '+esc(j.err||''):j.st==='fila'?'na fila · 0% feito · falta 100%':`${p}% feito · falta ${100-p}%`+(p>0?tm(j.eta):' · calculando o tempo…')+(j.fps?` · ${j.fps.toFixed(0)} quadros/s`:'');
+    return `<div class="it ${j.st==='pronto'?'ok':j.st==='erro'?'err':''}"><div class="nm"><b>Cam0${j.c} · ${esc(j.f.name)}</b><span>${p}%</span></div>
+      <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${p}" aria-label="Proxy de ${esc(j.f.name)}"><i style="width:${p}%"></i></div><small>${txt}</small></div>`}).join('')}
 // ---------- arquivos do projeto ligados ao original no aparelho (como num editor de computador) ----------
 // No app, os vídeos, áudios e vinhetas são escolhidos pelo seletor do Android com permissão guardada;
 // o app lê e toca direto do arquivo original (endereço /_media/), então o projeto abre pronto, sem escolher de novo.

@@ -511,7 +511,8 @@ public class RenderPlugin extends Plugin {
     for (int i = 0; i < clipsAll.length(); i++) editUs += clipsAll.getJSONObject(i).getLong("endUs") - clipsAll.getJSONObject(i).getLong("startUs");
     String name = job.optString("name", "Multicam.mp4");
 
-    Presentation pres = Presentation.createForWidthAndHeight(W, H, Presentation.LAYOUT_SCALE_TO_FIT);
+    // vertical 9:16: a câmera 16:9 preenche a altura e é recortada no centro (o enquadramento move o recorte)
+    Presentation pres = Presentation.createForWidthAndHeight(W, H, job.optBoolean("crop", false) ? Presentation.LAYOUT_SCALE_TO_FIT_WITH_CROP : Presentation.LAYOUT_SCALE_TO_FIT);
     final boolean useLut = job.optBoolean("lut", false);
     final int[][][] baseCube = useLut ? loadCube(ctx, job.optString("lutAsset", "cp/lut33.bin")) : null;
     SingleColorLut lut = useLut ? SingleColorLut.createFromCube(baseCube) : null;
@@ -937,11 +938,21 @@ public class RenderPlugin extends Plugin {
       Bitmap b = null;
       long st = src + (t - at);
       try {
-        if (android.os.Build.VERSION.SDK_INT >= 27) b = mr.getScaledFrameAtTime(st, android.media.MediaMetadataRetriever.OPTION_CLOSEST, W, H);
+        if (android.os.Build.VERSION.SDK_INT >= 27) b = W >= H ? mr.getScaledFrameAtTime(st, android.media.MediaMetadataRetriever.OPTION_CLOSEST, W, H) : mr.getScaledFrameAtTime(st, android.media.MediaMetadataRetriever.OPTION_CLOSEST, H * 2, H);
         else b = mr.getFrameAtTime(st, android.media.MediaMetadataRetriever.OPTION_CLOSEST);
       } catch (Exception ignored) {}
       if (b == null) return last != null ? last : empty;
-      if (b.getWidth() != W || b.getHeight() != H) b = Bitmap.createScaledBitmap(b, W, H, true);
+      if (b.getWidth() != W || b.getHeight() != H) {
+        // preenche o quadro sem deformar (no vertical, recorta o centro da vinheta 16:9)
+        float k = Math.max(W / (float) b.getWidth(), H / (float) b.getHeight());
+        Bitmap o = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888);
+        android.graphics.Canvas cv = new android.graphics.Canvas(o);
+        android.graphics.Matrix m = new android.graphics.Matrix();
+        m.postScale(k, k);
+        m.postTranslate((W - b.getWidth() * k) / 2f, (H - b.getHeight() * k) / 2f);
+        cv.drawBitmap(b, m, new android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG));
+        b = o;
+      }
       if (b.getConfig() != Bitmap.Config.ARGB_8888) b = b.copy(Bitmap.Config.ARGB_8888, false);
       last = b;
       return b;

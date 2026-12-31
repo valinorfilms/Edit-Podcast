@@ -32,6 +32,10 @@ h1{font-size:clamp(22px,3vw,32px)}h2{font-size:18px;margin-bottom:10px}
 .mon{position:relative;aspect-ratio:16/9;background:#000;border-radius:8px;overflow:hidden;outline:4px solid var(--tally)}
 .mon video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:none}
 .mon video.on{display:block}
+/* projeto vertical 9:16: o monitor fica em pé e cada câmera (16:9) é recortada no centro; o enquadramento move o recorte */
+body.vert .mon{aspect-ratio:9/16;max-height:74vh;margin:0 auto;width:auto;max-width:100%}
+body.vert .mon video:not(#vtpl),body.vert #lutCv{inset:auto;top:0;left:50%;height:100%;width:auto;max-width:none;aspect-ratio:16/9;transform:translateX(-50%)}
+body.vert #vtpl{object-fit:cover}
 .mon canvas{position:absolute;inset:0;width:100%;height:100%;display:none}
 #ltPrev{display:block!important;pointer-events:none;z-index:2}
 .lt{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px 8px;padding:10px 0;border-bottom:1px solid var(--line)}
@@ -178,7 +182,7 @@ body.homeOn{overflow:hidden}
   <section id="tabNew">
    <label for="hName">Nome do projeto</label><input id="hName" placeholder="Ex.: Episódio 22" autocomplete="off">
    <label>Estilo de edição</label>
-   <div class="cats"><button class="cat" data-cat="podcast" aria-pressed="false"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="17" y="6" width="14" height="24" rx="7" fill="currentColor"/><path d="M11 22a13 13 0 0 0 26 0M24 35v7M16 42h16" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/></svg><b>Podcast</b><small>2 a 4 câmeras e um microfone por pessoa. Corta para quem fala.</small></button><button class="cat" data-cat="youtube" aria-pressed="false"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="5" y="11" width="38" height="26" rx="7" fill="currentColor"/><path d="M21 18v12l10-6z" fill="var(--panel)"/></svg><b>YouTube</b><small>Apresentador falando para a câmera, 1 ou 2 pessoas. Alterna as câmeras nas pausas.</small></button><button class="cat soon" data-cat="corporativo" aria-pressed="false" disabled aria-disabled="true"><span class="soonTag">Em breve</span><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="7" y="8" width="34" height="20" rx="3" fill="none" stroke="currentColor" stroke-width="3.2"/><path d="M24 28v6M14 42l10-8 10 8" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M13 22l7-6 5 4 9-8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><b>Corporativo</b><small>Palestras e painéis com várias câmeras.</small></button><button class="cat soon" data-cat="eventos" aria-pressed="false" disabled aria-disabled="true"><span class="soonTag">Em breve</span><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="18" cy="28" r="10" fill="none" stroke="currentColor" stroke-width="3.2"/><circle cx="30" cy="28" r="10" fill="none" stroke="currentColor" stroke-width="3.2"/><path d="M24 6l2.2 4.6 5 .7-3.6 3.5.9 5L24 17.4 19.5 19.8l.9-5-3.6-3.5 5-.7z" fill="currentColor"/></svg><b>Eventos</b><small>Cerimônias com lapela: casamento, formatura.</small></button><button class="cat" data-cat="proprio" aria-pressed="false"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M10 14h18M34 14h4M10 24h6M22 24h16M10 34h22M38 34h0" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/><circle cx="31" cy="14" r="4" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="19" cy="24" r="4" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="35" cy="34" r="4" fill="none" stroke="currentColor" stroke-width="3"/></svg><b>Próprio</b><small>Começa com a sua última configuração de corte.</small></button></div>
+   <div class="cats"><button class="cat" data-cat="podcast" aria-pressed="false"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="17" y="6" width="14" height="24" rx="7" fill="currentColor"/><path d="M11 22a13 13 0 0 0 26 0M24 35v7M16 42h16" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/></svg><b>Podcast</b><small>2 a 4 câmeras e um microfone por pessoa. Corta para quem fala.</small></button><button class="cat" data-cat="youtube" aria-pressed="false"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="5" y="11" width="38" height="26" rx="7" fill="currentColor"/><path d="M21 18v12l10-6z" fill="var(--panel)"/></svg><b>YouTube</b><small>Apresentador falando para a câmera, 1 ou 2 pessoas. Alterna as câmeras nas pausas.</small></button><button class="cat soon" data-cat="corporativo" aria-pressed="false" disabled aria-disabled="true"><span class="soonTag">Em breve</span><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="7" y="8" width="34" height="20" rx="3" fill="none" stroke="currentColor" stroke-width="3.2"/><path d="M24 28v6M14 42l10-8 10 8" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M13 22l7-6 5 4 9-8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><b>Corporativo</b><small>Palestras e painéis com várias câmeras.</small></button><button class="cat soon" data-cat="eventos" aria-pressed="false" disabled aria-disabled="true"><span class="soonTag">Em breve</span><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="18" cy="28" r="10" fill="none" stroke="currentColor" stroke-width="3.2"/><circle cx="30" cy="28" r="10" fill="none" stroke="currentColor" stroke-width="3.2"/><path d="M24 6l2.2 4.6 5 .7-3.6 3.5.9 5L24 17.4 19.5 19.8l.9-5-3.6-3.5 5-.7z" fill="currentColor"/></svg><b>Eventos</b><small>Cerimônias com lapela: casamento, formatura.</small></button><button class="cat" data-cat="vertical" aria-pressed="false"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="15" y="4" width="18" height="40" rx="4" fill="none" stroke="currentColor" stroke-width="3.2"/><path d="M21 19l9 5-9 5z" fill="currentColor"/></svg><b>Vertical 9:16</b><small>Reels, Shorts e TikTok: corte por quem fala, em pé.</small></button><button class="cat" data-cat="proprio" aria-pressed="false"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M10 14h18M34 14h4M10 24h6M22 24h16M10 34h22M38 34h0" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/><circle cx="31" cy="14" r="4" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="19" cy="24" r="4" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="35" cy="34" r="4" fill="none" stroke="currentColor" stroke-width="3"/></svg><b>Próprio</b><small>Começa com a sua última configuração de corte.</small></button></div>
    <div id="hPod" class="hsub" hidden><label for="hTpl">Velocidade de corte</label><select id="hTpl"><option value="fast">Rápido · corta em falas de 0,4 s</option><option value="mid" selected>Médio · falas a partir de 1 s</option><option value="slow">Lento · ignora falas curtas</option></select></div>
    <button class="pri hbig" id="hCreate" disabled>Escolha um estilo</button>
   </section>
@@ -389,6 +393,12 @@ const HOP=0.1, FH=0.01, SYNC_SEC=600, COL={1:'#8a96a3',2:'#3d8bfd',3:'#f29f3a',4
 let tracks=[], dur=0, cuts=[], undo=[], zoom=1, playing=false, demo=true;
 // enquadramento: por câmera (track inteira) e, se o trecho tiver o seu, cuts[i].tf manda
 const RES={1080:[1920,1080],1440:[2560,1440],2160:[3840,2160]},QB={low:10e6,mid:20e6,high:30e6,super:50e6};
+// formato do projeto: horizontal 16:9 ou vertical 9:16 (quadro QW×QH dos letterings)
+let vert=false,QW=1920,QH=1080;const vdim={};   // tamanho original de cada câmera (para o XML; a prévia pode ser proxy)
+function setAspect(v){vert=!!v;QW=vert?1080:1920;QH=vert?1920:1080;document.body.classList.toggle('vert',vert);
+  const c=document.getElementById('ltPrev');if(c){c.width=QW;c.height=QH}
+  document.querySelectorAll('[data-rr]').forEach(b=>{const R=RES[b.dataset.rr];if(R)b.querySelector('small').textContent=vert?`${R[1]} × ${R[0]}`:`${R[0]} × ${R[1]}`});
+  const t=document.getElementById('aspTag');if(t)t.textContent=vert?'9:16':'16:9'}
 let camTf={};const TF0={s:100,r:0,x:0,y:0};
 // correção de cor: por câmera (camGr) e por plano (cuts[i].gr)
 let camGr={},grAB=false;const GR0={e:0,c:0,h:0,s:0,a:100,t:0};
@@ -837,7 +847,7 @@ const now=()=>auds.length?auds[0].el.currentTime-auds[0].t.off:vt;
 function seek(t){t=Math.max(0,Math.min(dur,t));if(auds.length)auds.forEach(a=>a.el.currentTime=Math.max(0,t+a.t.off));else vt=t;syncVideo(true);render()}
 function syncVideo(force){
   const t=now(),c=camAt(t),off=+$('o'+c).value||0;
-  const tf=tfAt(t),css=isTf0(tf)?'':`translate(${tf.x}%,${tf.y}%) rotate(${tf.r}deg) scale(${tf.s/100})`;
+  const tf=tfAt(t),css=(vert?'translateX(-50%) ':'')+(isTf0(tf)?'':`translate(${tf.x}%,${tf.y}%) rotate(${tf.r}deg) scale(${tf.s/100})`);
   vids[c].style.transform=css;$('lutCv').style.transform=css;
   if(!gl){const g=grNow();vids[c].style.filter=isGr0(g)?'':`${lut?'url(#slog3) ':''}brightness(${(2**g.e).toFixed(3)}) contrast(${1+g.c/100}) saturate(${g.a/100})`}
   if(document.body.classList.contains('cmode')){const j=segAt(t);if(j!==colSeg){colSeg=j;colUI()}else colStrip()}
@@ -1148,10 +1158,11 @@ async function setVid(c,f,restoring){if(!f)return;if(f.ready)await f.ready();
   if(f.uri){vsrc[c]={...ufMeta(f),...(oldProxy?{proxy:oldProxy}:{})};nativeUris[f.name]=nativeUris[f.name]||f.uri}else delete vsrc[c];
   // no app: descobre antes o que é o vídeo; se o chip não decodifica (4:2:2 / 10 bits), usa proxy
   let diag=null;
-  if(f.uri&&RENDER){try{diag=vidDiag(await RENDER.probeVideo({uri:f.uri}))}catch(e){}
+  if(f.uri&&RENDER){try{const pv=await RENDER.probeVideo({uri:f.uri});if(pv&&pv.width)vdim[c]={w:pv.width,h:pv.height};diag=vidDiag(pv)}catch(e){}
     if(!vfiles[c]||vfiles[c]!==f)return;
     if(diag)$('fn'+c).textContent=f.name+' · '+diag.short}
   if(diag&&diag.bad){vids[c].removeAttribute('src');vids[c].load();useProxy(c,f,diag);syncVideo(true);return}
+  if(!vdim[c]||!f.uri)vids[c].addEventListener('loadedmetadata',()=>{if(vids[c].videoWidth)vdim[c]={w:vids[c].videoWidth,h:vids[c].videoHeight}},{once:true});
   playSrc(c,f,f);syncVideo(true)}
 // põe no monitor o arquivo que o aparelho consegue tocar (original ou proxy)
 function playSrc(c,f,src){
@@ -1208,7 +1219,7 @@ function xml(){
     return`<file id="${id}"><name>${esc(name)}</name><pathurl>${esc(url(path))}</pathurl>${rate}<duration>${dF}</duration><media>${video?'<video><samplecharacteristics><width>3840</width><height>2160</height></samplecharacteristics></video>':''}<audio><samplecharacteristics><samplerate>48000</samplerate></samplecharacteristics><channelcount>${ch}</channelcount></audio></media></file>`};
   const level=g=>`<filter><effect><name>Audio Levels</name><effectid>audiolevels</effectid><effectcategory>audiolevels</effectcategory><effecttype>audiolevels</effecttype><mediatype>audio</mediatype><parameter><parameterid>level</parameterid><name>Level</name><valuemin>0</valuemin><valuemax>3.98109</valuemax><value>${db2lin(g).toFixed(5)}</value></parameter></effect></filter>`;
   // enquadramento → Movimento do Premiere (escala em % do tamanho original, posição em fração do tamanho do arquivo, rotação positiva = horário)
-  const motion=(f,c)=>{if(isTf0(f))return '';const k=3840/(vids[c].videoWidth||3840),n4=v=>(+v).toFixed(4).replace(/\.?0+$/,'')||'0';
+  const motion=(f,c)=>{if(isTf0(f)&&!vert)return '';f=f||TF0;const D=vdim[c]||{w:vids[c].videoWidth||3840,h:vids[c].videoHeight||2160},k=vert?1920/(D.h||2160):3840/(D.w||3840),n4=v=>(+v).toFixed(4).replace(/\.?0+$/,'')||'0';
     return`<filter><effect><name>Basic Motion</name><effectid>basic</effectid><effectcategory>motion</effectcategory><effecttype>motion</effecttype><mediatype>video</mediatype>`+
       `<parameter authoringApp="PremierePro"><parameterid>scale</parameterid><name>Scale</name><valuemin>0</valuemin><valuemax>1000</valuemax><value>${n4(f.s*k)}</value></parameter>`+
       `<parameter authoringApp="PremierePro"><parameterid>rotation</parameterid><name>Rotation</name><valuemin>-8640</valuemin><valuemax>8640</valuemax><value>${n4(f.r)}</value></parameter>`+
@@ -1222,7 +1233,7 @@ function xml(){
   const atr=tracks.map((t,j)=>{const fd=fr(t.lv.length*HOP),src=t0+t.off,st=src<0?fr(-src):0,inF=Math.max(0,fr(src)),sn=t.src||t.name;
     const cc=CAMS.find(c=>vfiles[c]&&vnames[c]===sn), path=cc?`${base}/02_bruto/01_videos/Cam0${cc}/${sn}`:`${base}/02_bruto/02_audios/${sn}`, fid=cc?'cam'+cc:(srcIds[sn]=srcIds[sn]||'aud'+j);
     return`<track><clipitem id="a${j+1}"><name>${esc(t.name)}</name><enabled>TRUE</enabled><duration>${fd}</duration>${rate}<start>${st}</start><end>${seqDur}</end><in>${inF}</in><out>${inF+seqDur-st}</out>${fileTag(fid,sn,path,fd,!!cc,t.ch)}<sourcetrack><mediatype>audio</mediatype><trackindex>${t.sel>=0?t.sel+1:1}</trackindex></sourcetrack>${t.gain?level(t.gain):''}</clipitem></track>`}).join('');
-  return`<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE xmeml>\n<xmeml version="4"><sequence id="seq1"><name>05_Edicao_v1</name><duration>${seqDur}</duration>${rate}<media><video><format><samplecharacteristics>${rate}<width>3840</width><height>2160</height><pixelaspectratio>square</pixelaspectratio></samplecharacteristics></format>${CAMS.filter(c=>c<4||vtr[4]).map(c=>`<track>${vtr[c]}</track>`).join('')}</video><audio>${atr}</audio></media></sequence></xmeml>`;
+  return`<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE xmeml>\n<xmeml version="4"><sequence id="seq1"><name>05_Edicao_v1</name><duration>${seqDur}</duration>${rate}<media><video><format><samplecharacteristics>${rate}<width>${vert?1080:3840}</width><height>${vert?1920:2160}</height><pixelaspectratio>square</pixelaspectratio></samplecharacteristics></format>${CAMS.filter(c=>c<4||vtr[4]).map(c=>`<track>${vtr[c]}</track>`).join('')}</video><audio>${atr}</audio></media></sequence></xmeml>`;
 }
 // No app Android: "Salvar no aparelho" abre o Salvar como do Android; "Enviar para…" abre o compartilhar
 const Cap=window.Capacitor, native=!!(Cap&&Cap.isNativePlatform&&Cap.isNativePlatform());
@@ -1270,7 +1281,7 @@ function snapshot(){
   return {v:1,savedAt:Date.now(),
     vsrc:{...vsrc},tracks:tracks.map(t=>({name:t.name,src:t.src||t.name,uri:(t.file&&t.file.uri)||t.uri||null,role:t.role,cam:t.cam,gain:t.gain,off:t.off,mute:!!t.mute,sel:t.sel??-1,kind:t.kind,ch:t.ch,lv:t.lv,fine:t.fine||null,h:t.h||null})),
     cuts,fields:Object.fromEntries(FIELDS.map(k=>[k,$(k).value])),split:$('splitLR').checked,
-    style,pace,vnames:{...vnames},camTf,camGr,lutLib:usedLuts(),lut,pos:now(),lts,nativeUris,idn,rLut:$('rLut').checked,rRes:$('rRes').value,rQ:$('rQ').value,
+    style,pace,vert,vnames:{...vnames},camTf,camGr,lutLib:usedLuts(),lut,pos:now(),lts,nativeUris,idn,rLut:$('rLut').checked,rRes:$('rRes').value,rQ:$('rQ').value,
     name:curMeta&&curMeta.name,cat:curMeta&&curMeta.cat};
 }
 const hhmm=d=>new Date(d).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
@@ -1286,7 +1297,7 @@ async function restoreProject(){
   let s=null;try{s=await idbDo('readonly',o=>o.get(curId));curMeta=await idbDo('readonly',o=>o.get(curId),IX)}catch(e){return}
   if(curMeta){$('projName').textContent=curMeta.name;document.title=curMeta.name+' · Multicam mobile'}
   if(s&&s.preset&&(!s.tracks||!s.tracks.length)){applyPreset(s.preset);return}   // projeto novo: só o estilo
-  if(s&&(!s.tracks||!s.tracks.length)&&s.vsrc&&Object.keys(s.vsrc).length){Object.assign(vnames,s.vnames||{});nativeUris=s.nativeUris||{};if(s.idn)idn={...idn,...s.idn};idnUI();relinkAll(s);return}
+  if(s&&(!s.tracks||!s.tracks.length)&&s.vsrc&&Object.keys(s.vsrc).length){setAspect(s.vert);Object.assign(vnames,s.vnames||{});nativeUris=s.nativeUris||{};if(s.idn)idn={...idn,...s.idn};idnUI();relinkAll(s);return}
   if(!s||!s.tracks||!s.tracks.length)return;
   tracks=s.tracks.map(t=>({...t,file:null}));demo=false;$('demoNote').textContent='';
   dur=tracks[0].lv.length*HOP;
@@ -1296,7 +1307,7 @@ async function restoreProject(){
   if(s.style){style=normStyle(s.style);document.querySelectorAll('.sty button').forEach(b=>b.classList.toggle('sel',b.dataset.s===style));$('styNote').textContent=STYLES[style].note}
   pace=s.pace||null;document.querySelectorAll('.pace button[data-p]').forEach(b=>b.classList.toggle('sel',b.dataset.p===pace));
   document.querySelectorAll('.dyn button').forEach(b=>b.classList.toggle('sel',+b.dataset.v===num('maxShot')));
-  lts=s.lts||[];nativeUris=s.nativeUris||{};if(s.idn)idn={...idn,...s.idn};idnUI();if(s.rLut!=null)$('rLut').checked=s.rLut;$('rRes').value=RES[s.rRes]?s.rRes:'1080';$('rQ').value=QB[s.rQ]?s.rQ:'high';outInfo();ltList();
+  setAspect(s.vert);lts=s.lts||[];nativeUris=s.nativeUris||{};if(s.idn)idn={...idn,...s.idn};idnUI();if(s.rLut!=null)$('rLut').checked=s.rLut;$('rRes').value=RES[s.rRes]?s.rRes:'1080';$('rQ').value=QB[s.rQ]?s.rQ:'high';outInfo();ltList();
   setLut(!!s.lut);cuts=s.cuts||[];camTf=s.camTf||{};camGr=s.camGr||{};if(s.lutLib){Object.assign(lutLib,s.lutLib);saveLutLib()}lutSel();if(Object.keys(camGr).length||cuts.some(k=>k.gr))procStart();undo=[];buildAudio();trackList();vt=s.pos||0;render();
   $('saveState').textContent='Salvo às '+hhmm(s.savedAt);
   msg(`Projeto restaurado (salvo às ${hhmm(s.savedAt)}).`+(RENDER?' Abrindo os arquivos…':' O corte e os ajustes estão aqui. Para ouvir, assistir ou sincronizar, escolha os mesmos arquivos de novo.'));
@@ -1308,9 +1319,10 @@ const CATS={
   youtube:{n:'YouTube',style:'youtube'},
   corporativo:{n:'Corporativo',style:'palestra'},
   eventos:{n:'Eventos',style:'palestra'},
+  vertical:{n:'Vertical 9:16',style:'podcast',vert:true},
   proprio:{n:'Próprio',style:'proprio'},
 };
-function applyPreset(pr){
+function applyPreset(pr){setAspect(pr.vert);
   // tela vazia, pronta para receber os arquivos
   tracks=[];cuts=[];undo=[];dur=0;demo=true;buildAudio();trackList();
   $('demoNote').textContent='Projeto novo: comece adicionando os áudios dos microfones (passo 1) e os vídeos das câmeras (passo 2).';
@@ -1438,23 +1450,23 @@ function drawCenter(g,lt,W=1920,H=1080){
 // cartões de um lower third no tempo da linha do tempo: IF = nome, depois cargo; CP = um cartão só
 function ltCards(l){if(!l.name)return[];return [{t:l.t,d:ltDur(),lt:l,pos:l}]}
 // posição ajustável: x/y em pixels do quadro 1920×1080 e s = tamanho (1 = padrão), em volta do ponto de apoio do letreiro
-const ltAnchor=c=>idn.design==='centro'?{x:960,y:940}:{x:c.lt.side==='R'?1720:200,y:915};
+const ltAnchor=c=>idn.design==='centro'?{x:QW/2,y:Math.round(QH*.87)}:{x:c.lt.side==='R'?QW-200:200,y:Math.round(QH*.847)};
 function drawCard(g,c){const p=c.pos||{},a=ltAnchor(c),s=p.s||1;g.save();g.translate(a.x+(p.x||0),a.y+(p.y||0));g.scale(s,s);g.translate(-a.x,-a.y);
-  if(idn.design==='centro')drawCenter(g,c.lt);else drawLT(g,c.lt);g.restore()}
+  if(idn.design==='centro')drawCenter(g,c.lt,QW,QH);else drawLT(g,c.lt,QW,QH);g.restore()}
 function drawLT(g,lt,W=1920,H=1080){
   if(!lt||!lt.name)return;
-  const left=lt.side!=='R',cx=left?132:W-132,cy=902,tx=left?200:W-200;
+  const left=lt.side!=='R',cx=left?132:W-132,cy=Math.round(H*.835),tx=left?200:W-200,ty=cy+2;
   g.save();g.shadowColor='rgba(0,0,0,.35)';g.shadowBlur=18;g.strokeStyle=idn.color||'#3B67DA';g.lineWidth=12;
   g.beginPath();g.arc(cx,cy,33,0,Math.PI*2);g.stroke();g.restore();
   g.save();g.textAlign=left?'left':'right';g.fillStyle='#fff';g.shadowColor='rgba(0,0,0,.6)';g.shadowBlur=14;g.shadowOffsetY=3;
-  g.font='800 56px Montserrat, sans-serif';g.fillText(lt.name,tx,904);
-  if(lt.role){g.font='600 27px Montserrat, sans-serif';g.globalAlpha=.95;g.fillText(lt.role,tx,946)}
+  g.font='800 56px Montserrat, sans-serif';g.fillText(lt.name,tx,ty);
+  if(lt.role){g.font='600 27px Montserrat, sans-serif';g.globalAlpha=.95;g.fillText(lt.role,tx,ty+42)}
   g.restore();
 }
-const cardPng=cd=>{const c=document.createElement('canvas');c.width=1920;c.height=1080;drawCard(c.getContext('2d'),cd);return c.toDataURL('image/png')};
+const cardPng=cd=>{const c=document.createElement('canvas');c.width=QW;c.height=QH;drawCard(c.getContext('2d'),cd);return c.toDataURL('image/png')};
 let adjIdx=-1;
 function drawLtPrev(){
-  const c=$('ltPrev'),g=c.getContext('2d');g.clearRect(0,0,1920,1080);if($('vtpl').classList.contains('on'))return;
+  const c=$('ltPrev'),g=c.getContext('2d');g.clearRect(0,0,QW,QH);if($('vtpl').classList.contains('on'))return;
   if(adjIdx>=0&&lts[adjIdx]){const cd=ltCards(lts[adjIdx])[0];if(cd)drawCard(g,cd);return}   // ajustando: mostra fixo
   const t=now(),cd=lts.flatMap(ltCards).find(k=>t>=k.t&&t<k.t+k.d);if(!cd)return;
   const a=Math.max(0,Math.min(1,(t-cd.t)/.3,(cd.t+cd.d-t)/.3));g.globalAlpha=a;drawCard(g,cd);g.globalAlpha=1;
@@ -1480,7 +1492,7 @@ function startAdj(i){adjIdx=i;const l=lts[i];if(!l)return;if(playing)$('play').c
 function endAdj(){adjIdx=-1;$('ltPrev').classList.remove('adj');$('ltAdj').hidden=true}
 {let drag=null;const cv=$('ltPrev');
   cv.addEventListener('pointerdown',e=>{if(adjIdx<0)return;const l=lts[adjIdx];drag={x:e.clientX,y:e.clientY,ox:l.x||0,oy:l.y||0};cv.setPointerCapture(e.pointerId);e.preventDefault()});
-  cv.addEventListener('pointermove',e=>{if(!drag||adjIdx<0)return;const k=1920/cv.clientWidth,l=lts[adjIdx];
+  cv.addEventListener('pointermove',e=>{if(!drag||adjIdx<0)return;const k=QW/cv.clientWidth,l=lts[adjIdx];
     l.x=Math.round(drag.ox+(e.clientX-drag.x)*k);l.y=Math.round(drag.oy+(e.clientY-drag.y)*k);dirty=true});
   cv.addEventListener('pointerup',()=>drag=null);cv.addEventListener('pointercancel',()=>drag=null);}
 $('adjSize').oninput=()=>{const l=lts[adjIdx];if(!l)return;l.s=+$('adjSize').value/100;$('adjSizeO').textContent=$('adjSize').value+'%';dirty=true};
@@ -1576,7 +1588,7 @@ $('linkBtn').onclick=linkFiles;$('linkDir').onclick=linkFolder;
 // pasta de destino do render (fica guardada no aparelho)
 const outDir=()=>{try{return JSON.parse(localStorage.getItem('mmOutDir')||'null')}catch(e){return null}};
 // resolução e qualidade do render
-function outInfo(){const r=$('rRes').value,q=$('rQ').value,R=RES[r],b=QB[q];
+function outInfo(){const r=$('rRes').value,q=$('rQ').value,R0=RES[r],R=vert?[R0[1],R0[0]]:R0,b=QB[q];
   document.querySelectorAll('[data-rr]').forEach(x=>{x.classList.toggle('sel',x.dataset.rr===r);x.setAttribute('aria-pressed',String(x.dataset.rr===r))});
   document.querySelectorAll('[data-rq]').forEach(x=>{x.classList.toggle('sel',x.dataset.rq===q);x.setAttribute('aria-pressed',String(x.dataset.rq===q))});
   const {t0,t1}=edge(),secs=Math.max(0,t1-t0)+(idn.intro?idn.intro.dur:0)+(idn.outro?idn.outro.dur:0),mb=(b+320e3)/8/1e6;
@@ -1596,7 +1608,7 @@ function buildJob(audioOnly,testSec){
   const audios=tracks.filter(t=>t.role!=='x').map(t=>({uri:trackUri(t),startUs:Math.round(Math.max(0,t0+t.off)*1e6),endUs:Math.round(Math.max(0,t1+t.off)*1e6),gainDb:t.gain||0,sel:t.sel??-1}));
   const overlays=lts.flatMap(ltCards).filter(c=>c.t<t1&&c.t+c.d>t0).map(c=>({png:cardPng(c),startUs:Math.round((intro+Math.max(0,c.t-t0))*1e6),endUs:Math.round((intro+Math.min(t1,c.t+c.d)-t0)*1e6)}));
   const od=outDir();
-  return {name:`${projBase()}${testSec?' - TESTE':''}.${audioOnly?'m4a':'mp4'}`,outTree:od?od.uri:'',outLabel:od?od.name:'',audioOnly,width:R[0],height:R[1],bitrate:BR,lut:$('rLut').checked,
+  return {name:`${projBase()}${testSec?' - TESTE':''}.${audioOnly?'m4a':'mp4'}`,outTree:od?od.uri:'',outLabel:od?od.name:'',audioOnly,width:vert?R[1]:R[0],height:vert?R[0]:R[1],crop:vert,bitrate:BR,lut:$('rLut').checked,
     introUs:Math.round(intro*1e6),introFadeUs:Math.round(fi*1e6),outroFadeUs:Math.round(fo*1e6),introVideo:idUri('intro'),introAudio:idUri('intro'),
     outroVideo:idUri('outro'),outroAudio:idUri('outro'),
     luts:Object.fromEntries(Object.entries(usedLuts()).map(([id,l])=>[id,l.b64])),clips,audios,overlays,tail:null};
@@ -1633,7 +1645,7 @@ let hCat=null,fromEditor=false;
 function setTab(t){document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.tab===t)));$('tabNew').hidden=t!=='new';$('tabList').hidden=t!=='list';if(t==='list')renderList()}
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>setTab(b.dataset.tab));
 document.querySelectorAll('.cat').forEach(b=>b.onclick=()=>{hCat=b.dataset.cat;document.querySelectorAll('.cat').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));
-  $('hPod').hidden=hCat!=='podcast';$('hCreate').disabled=false;$('hCreate').textContent='Criar projeto · '+CATS[hCat].n});
+  $('hPod').hidden=hCat!=='podcast'&&hCat!=='vertical';$('hCreate').disabled=false;$('hCreate').textContent='Criar projeto · '+CATS[hCat].n});
 const dmy=t=>new Date(t).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric'})+' '+hhmm(t);
 async function renderList(){
   const all=await listProjects(),cur=all.find(p=>p.id===curId);
@@ -1653,7 +1665,7 @@ function openProject(id){setCur(id);try{sessionStorage.setItem('mmOpen','1')}cat
 $('hCreate').onclick=async()=>{
   if(!hCat)return;const C=CATS[hCat],d=new Date(),z=n=>String(n).padStart(2,'0');
   const name=$('hName').value.trim()||`${C.n} ${z(d.getDate())}/${z(d.getMonth()+1)} ${z(d.getHours())}:${z(d.getMinutes())}`;
-  const preset={style:C.style,pace:hCat==='podcast'?$('hTpl').value:null},id=newId(),now_=Date.now();
+  const preset={style:C.style,vert:!!C.vert,pace:(hCat==='podcast'||hCat==='vertical')?$('hTpl').value:null},id=newId(),now_=Date.now();
   try{await idbDo('readwrite',o=>o.put({v:1,preset,name,cat:hCat,savedAt:now_},id));
     await idbDo('readwrite',o=>o.put({id,name,cat:hCat,updatedAt:now_,dur:0,nTracks:0},id),IX)}
   catch(e){$('hCreate').textContent='Não foi possível criar o projeto aqui';return}
